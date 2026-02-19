@@ -1,15 +1,17 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
+from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone, timedelta
+import jwt
+from passlib.context import CryptContext
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,52 +21,483 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
+# JWT Config
+SECRET_KEY = os.environ.get('JWT_SECRET', 'maintech-pro-secret-key-2024')
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_HOURS = 24
+
+# Password hashing
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+# Security
+security = HTTPBearer()
+
+# Create the main app
+app = FastAPI(title="MainTech-pro API")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# ============== MODELS ==============
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
+class UserBase(BaseModel):
+    email: EmailStr
+    nom: str
+    prenom: str
+    role: str = "agent"  # admin or agent
+
+class UserCreate(UserBase):
+    password: str
+
+class UserUpdate(BaseModel):
+    email: Optional[EmailStr] = None
+    nom: Optional[str] = None
+    prenom: Optional[str] = None
+    role: Optional[str] = None
+    password: Optional[str] = None
+
+class User(UserBase):
+    model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    nom: str
+    prenom: str
+    role: str
+    created_at: str
 
-# Add your routes to the router instead of directly to app
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+class PointageBase(BaseModel):
+    date: str  # Format: YYYY-MM-DD
+    heures_travaillees: float
+    reference_machine: str
+
+class PointageCreate(PointageBase):
+    pass
+
+class PointageUpdate(BaseModel):
+    heures_travaillees: Optional[float] = None
+    reference_machine: Optional[str] = None
+
+class Pointage(PointageBase):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    user_nom: str = ""
+    user_prenom: str = ""
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class PointageResponse(BaseModel):
+    id: str
+    user_id: str
+    user_nom: str
+    user_prenom: str
+    date: str
+    heures_travaillees: float
+    reference_machine: str
+    created_at: str
+
+# ============== HELPERS ==============
+
+def hash_password(password: str) -> str:
+    return pwd_context.hash(password)
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    return pwd_context.verify(plain_password, hashed_password)
+
+def create_access_token(data: dict) -> str:
+    to_encode = data.copy()
+    expire = datetime.now(timezone.utc) + timedelta(hours=ACCESS_TOKEN_EXPIRE_HOURS)
+    to_encode.update({"exp": expire})
+    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    try:
+        token = credentials.credentials
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = payload.get("sub")
+        if user_id is None:
+            raise HTTPException(status_code=401, detail="Token invalide")
+        
+        user = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0})
+        if user is None:
+            raise HTTPException(status_code=401, detail="Utilisateur non trouvé")
+        
+        if isinstance(user.get('created_at'), str):
+            user['created_at'] = datetime.fromisoformat(user['created_at'])
+        
+        return user
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expiré")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Token invalide")
+
+async def get_admin_user(current_user: dict = Depends(get_current_user)):
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Accès réservé aux administrateurs")
+    return current_user
+
+def user_to_response(user: dict) -> UserResponse:
+    created_at = user.get('created_at', '')
+    if isinstance(created_at, datetime):
+        created_at = created_at.isoformat()
+    return UserResponse(
+        id=user['id'],
+        email=user['email'],
+        nom=user['nom'],
+        prenom=user['prenom'],
+        role=user['role'],
+        created_at=created_at
+    )
+
+def pointage_to_response(pointage: dict) -> PointageResponse:
+    created_at = pointage.get('created_at', '')
+    if isinstance(created_at, datetime):
+        created_at = created_at.isoformat()
+    return PointageResponse(
+        id=pointage['id'],
+        user_id=pointage['user_id'],
+        user_nom=pointage.get('user_nom', ''),
+        user_prenom=pointage.get('user_prenom', ''),
+        date=pointage['date'],
+        heures_travaillees=pointage['heures_travaillees'],
+        reference_machine=pointage['reference_machine'],
+        created_at=created_at
+    )
+
+# ============== AUTH ROUTES ==============
+
+@api_router.post("/auth/login", response_model=TokenResponse)
+async def login(request: LoginRequest):
+    user = await db.users.find_one({"email": request.email}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect")
+    
+    if not verify_password(request.password, user.get('password_hash', '')):
+        raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect")
+    
+    access_token = create_access_token({"sub": user['id']})
+    
+    user_response = user_to_response(user)
+    
+    return TokenResponse(access_token=access_token, user=user_response)
+
+@api_router.get("/auth/me", response_model=UserResponse)
+async def get_me(current_user: dict = Depends(get_current_user)):
+    return user_to_response(current_user)
+
+# ============== USER ROUTES ==============
+
+@api_router.get("/users", response_model=List[UserResponse])
+async def get_users(current_user: dict = Depends(get_admin_user)):
+    users = await db.users.find({}, {"_id": 0, "password_hash": 0}).to_list(1000)
+    return [user_to_response(u) for u in users]
+
+@api_router.post("/users", response_model=UserResponse)
+async def create_user(user_data: UserCreate, current_user: dict = Depends(get_admin_user)):
+    # Check if email already exists
+    existing = await db.users.find_one({"email": user_data.email})
+    if existing:
+        raise HTTPException(status_code=400, detail="Cet email est déjà utilisé")
+    
+    user_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc)
+    
+    user_doc = {
+        "id": user_id,
+        "email": user_data.email,
+        "nom": user_data.nom,
+        "prenom": user_data.prenom,
+        "role": user_data.role,
+        "password_hash": hash_password(user_data.password),
+        "created_at": now.isoformat()
+    }
+    
+    await db.users.insert_one(user_doc)
+    
+    return UserResponse(
+        id=user_id,
+        email=user_data.email,
+        nom=user_data.nom,
+        prenom=user_data.prenom,
+        role=user_data.role,
+        created_at=now.isoformat()
+    )
+
+@api_router.put("/users/{user_id}", response_model=UserResponse)
+async def update_user(user_id: str, user_data: UserUpdate, current_user: dict = Depends(get_admin_user)):
+    existing = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
+    
+    update_data = {}
+    if user_data.email:
+        # Check if new email is taken by another user
+        email_check = await db.users.find_one({"email": user_data.email, "id": {"$ne": user_id}})
+        if email_check:
+            raise HTTPException(status_code=400, detail="Cet email est déjà utilisé")
+        update_data["email"] = user_data.email
+    if user_data.nom:
+        update_data["nom"] = user_data.nom
+    if user_data.prenom:
+        update_data["prenom"] = user_data.prenom
+    if user_data.role:
+        update_data["role"] = user_data.role
+    if user_data.password:
+        update_data["password_hash"] = hash_password(user_data.password)
+    
+    if update_data:
+        await db.users.update_one({"id": user_id}, {"$set": update_data})
+    
+    updated = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0})
+    return user_to_response(updated)
+
+@api_router.delete("/users/{user_id}")
+async def delete_user(user_id: str, current_user: dict = Depends(get_admin_user)):
+    if user_id == current_user['id']:
+        raise HTTPException(status_code=400, detail="Vous ne pouvez pas supprimer votre propre compte")
+    
+    result = await db.users.delete_one({"id": user_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
+    
+    # Also delete user's pointages
+    await db.pointages.delete_many({"user_id": user_id})
+    
+    return {"message": "Utilisateur supprimé avec succès"}
+
+# ============== POINTAGE ROUTES ==============
+
+@api_router.get("/pointages", response_model=List[PointageResponse])
+async def get_pointages(
+    user_id: Optional[str] = None,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    current_user: dict = Depends(get_current_user)
+):
+    query = {}
+    
+    # Agents can only see their own pointages
+    if current_user['role'] != 'admin':
+        query['user_id'] = current_user['id']
+    elif user_id:
+        query['user_id'] = user_id
+    
+    if start_date:
+        query['date'] = {"$gte": start_date}
+    if end_date:
+        if 'date' in query:
+            query['date']['$lte'] = end_date
+        else:
+            query['date'] = {"$lte": end_date}
+    
+    pointages = await db.pointages.find(query, {"_id": 0}).sort("date", -1).to_list(1000)
+    return [pointage_to_response(p) for p in pointages]
+
+@api_router.post("/pointages", response_model=PointageResponse)
+async def create_pointage(pointage_data: PointageCreate, current_user: dict = Depends(get_current_user)):
+    # Check if pointage already exists for this date
+    existing = await db.pointages.find_one({
+        "user_id": current_user['id'],
+        "date": pointage_data.date
+    })
+    if existing:
+        raise HTTPException(status_code=400, detail="Un pointage existe déjà pour cette date")
+    
+    pointage_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc)
+    
+    pointage_doc = {
+        "id": pointage_id,
+        "user_id": current_user['id'],
+        "user_nom": current_user['nom'],
+        "user_prenom": current_user['prenom'],
+        "date": pointage_data.date,
+        "heures_travaillees": pointage_data.heures_travaillees,
+        "reference_machine": pointage_data.reference_machine,
+        "created_at": now.isoformat()
+    }
+    
+    await db.pointages.insert_one(pointage_doc)
+    
+    return pointage_to_response(pointage_doc)
+
+@api_router.put("/pointages/{pointage_id}", response_model=PointageResponse)
+async def update_pointage(
+    pointage_id: str,
+    pointage_data: PointageUpdate,
+    current_user: dict = Depends(get_current_user)
+):
+    query = {"id": pointage_id}
+    # Agents can only update their own pointages
+    if current_user['role'] != 'admin':
+        query['user_id'] = current_user['id']
+    
+    existing = await db.pointages.find_one(query, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Pointage non trouvé")
+    
+    update_data = {}
+    if pointage_data.heures_travaillees is not None:
+        update_data["heures_travaillees"] = pointage_data.heures_travaillees
+    if pointage_data.reference_machine is not None:
+        update_data["reference_machine"] = pointage_data.reference_machine
+    
+    if update_data:
+        await db.pointages.update_one({"id": pointage_id}, {"$set": update_data})
+    
+    updated = await db.pointages.find_one({"id": pointage_id}, {"_id": 0})
+    return pointage_to_response(updated)
+
+@api_router.delete("/pointages/{pointage_id}")
+async def delete_pointage(pointage_id: str, current_user: dict = Depends(get_current_user)):
+    query = {"id": pointage_id}
+    # Agents can only delete their own pointages
+    if current_user['role'] != 'admin':
+        query['user_id'] = current_user['id']
+    
+    result = await db.pointages.delete_one(query)
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Pointage non trouvé")
+    
+    return {"message": "Pointage supprimé avec succès"}
+
+# ============== REPORTS ROUTES ==============
+
+@api_router.get("/reports/summary")
+async def get_reports_summary(
+    period: str = "week",  # week or month
+    user_id: Optional[str] = None,
+    current_user: dict = Depends(get_current_user)
+):
+    today = datetime.now(timezone.utc).date()
+    
+    if period == "week":
+        start_date = today - timedelta(days=today.weekday())
+        end_date = start_date + timedelta(days=6)
+    else:  # month
+        start_date = today.replace(day=1)
+        if today.month == 12:
+            end_date = today.replace(year=today.year + 1, month=1, day=1) - timedelta(days=1)
+        else:
+            end_date = today.replace(month=today.month + 1, day=1) - timedelta(days=1)
+    
+    query = {
+        "date": {
+            "$gte": start_date.isoformat(),
+            "$lte": end_date.isoformat()
+        }
+    }
+    
+    # Agents can only see their own reports
+    if current_user['role'] != 'admin':
+        query['user_id'] = current_user['id']
+    elif user_id:
+        query['user_id'] = user_id
+    
+    pointages = await db.pointages.find(query, {"_id": 0}).to_list(1000)
+    
+    # Calculate totals per user
+    user_totals = {}
+    for p in pointages:
+        uid = p['user_id']
+        if uid not in user_totals:
+            user_totals[uid] = {
+                "user_id": uid,
+                "user_nom": p.get('user_nom', ''),
+                "user_prenom": p.get('user_prenom', ''),
+                "total_heures": 0,
+                "nombre_jours": 0,
+                "machines": []
+            }
+        user_totals[uid]['total_heures'] += p['heures_travaillees']
+        user_totals[uid]['nombre_jours'] += 1
+        if p['reference_machine'] not in user_totals[uid]['machines']:
+            user_totals[uid]['machines'].append(p['reference_machine'])
+    
+    return {
+        "period": period,
+        "start_date": start_date.isoformat(),
+        "end_date": end_date.isoformat(),
+        "summaries": list(user_totals.values()),
+        "total_heures_equipe": sum(u['total_heures'] for u in user_totals.values()),
+        "total_jours_equipe": sum(u['nombre_jours'] for u in user_totals.values())
+    }
+
+# ============== INIT DATA ==============
+
+@api_router.post("/init-data")
+async def init_default_data():
+    """Initialize default users for MainTech-pro"""
+    
+    # Check if users already exist
+    existing = await db.users.count_documents({})
+    if existing > 0:
+        return {"message": "Les données existent déjà", "users_count": existing}
+    
+    default_users = [
+        {
+            "id": str(uuid.uuid4()),
+            "email": "ali.khattabi@maintech-pro.com",
+            "nom": "KHATTABI",
+            "prenom": "Ali",
+            "role": "admin",
+            "password_hash": hash_password("admin123"),
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "email": "omar.ouabdelmoumen@maintech-pro.com",
+            "nom": "OUABDELMOUMEN",
+            "prenom": "Omar",
+            "role": "agent",
+            "password_hash": hash_password("agent123"),
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "email": "amine.lajdel@maintech-pro.com",
+            "nom": "LAJDEL",
+            "prenom": "Amine",
+            "role": "agent",
+            "password_hash": hash_password("agent123"),
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "email": "abdelillah.mallouk@maintech-pro.com",
+            "nom": "MALLOUK",
+            "prenom": "Abdelillah",
+            "role": "agent",
+            "password_hash": hash_password("agent123"),
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+    ]
+    
+    await db.users.insert_many(default_users)
+    
+    return {
+        "message": "Utilisateurs créés avec succès",
+        "users": [
+            {"email": u["email"], "password": "admin123" if u["role"] == "admin" else "agent123", "role": u["role"]}
+            for u in default_users
+        ]
+    }
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+    return {"message": "MainTech-pro API", "version": "1.0.0"}
 
 # Include the router in the main app
 app.include_router(api_router)

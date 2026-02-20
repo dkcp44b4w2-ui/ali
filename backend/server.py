@@ -457,12 +457,15 @@ async def create_pointage(pointage_data: PointageCreate, current_user: dict = De
     if existing:
         raise HTTPException(status_code=400, detail="Un pointage existe déjà pour cette date")
     
-    # Calculate hours worked automatically (minus pause)
-    heures_travaillees = calculate_hours_worked(
-        pointage_data.heure_arrivee, 
-        pointage_data.heure_depart,
-        pointage_data.pause_minutes
-    )
+    # Calculate hours worked automatically (minus pause) - 0 if absent
+    if pointage_data.is_absent:
+        heures_travaillees = 0.0
+    else:
+        heures_travaillees = calculate_hours_worked(
+            pointage_data.heure_arrivee, 
+            pointage_data.heure_depart,
+            pointage_data.pause_minutes
+        )
     
     pointage_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc)
@@ -473,11 +476,12 @@ async def create_pointage(pointage_data: PointageCreate, current_user: dict = De
         "user_nom": current_user['nom'],
         "user_prenom": current_user['prenom'],
         "date": pointage_data.date,
-        "heure_arrivee": pointage_data.heure_arrivee,
-        "heure_depart": pointage_data.heure_depart,
-        "pause_minutes": pointage_data.pause_minutes,
+        "heure_arrivee": pointage_data.heure_arrivee if not pointage_data.is_absent else "",
+        "heure_depart": pointage_data.heure_depart if not pointage_data.is_absent else "",
+        "pause_minutes": pointage_data.pause_minutes if not pointage_data.is_absent else 0,
         "heures_travaillees": heures_travaillees,
-        "reference_machine": pointage_data.reference_machine,
+        "reference_machine": pointage_data.reference_machine if not pointage_data.is_absent else "",
+        "is_absent": pointage_data.is_absent,
         "created_at": now.isoformat()
     }
     

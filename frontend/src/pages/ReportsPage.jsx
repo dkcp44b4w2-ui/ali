@@ -336,6 +336,7 @@ export default function ReportsPage() {
                           <TableHead className="uppercase text-xs tracking-wider">Agent</TableHead>
                           <TableHead className="uppercase text-xs tracking-wider text-center">Arrivée</TableHead>
                           <TableHead className="uppercase text-xs tracking-wider text-center">Départ</TableHead>
+                          <TableHead className="uppercase text-xs tracking-wider text-center">Pause</TableHead>
                           <TableHead className="uppercase text-xs tracking-wider text-center">Heures</TableHead>
                           <TableHead className="uppercase text-xs tracking-wider">Machine</TableHead>
                         </TableRow>
@@ -365,6 +366,9 @@ export default function ReportsPage() {
                             </TableCell>
                             <TableCell className="text-center font-mono text-sm">
                               {pointage.heure_depart}
+                            </TableCell>
+                            <TableCell className="text-center text-sm">
+                              {pointage.pause_minutes > 0 ? `${pointage.pause_minutes}min` : "-"}
                             </TableCell>
                             <TableCell className={`text-center font-semibold ${isSaturday(pointage.date) ? "text-orange-600" : "text-blue-600"}`}>
                               {pointage.heures_travaillees}h

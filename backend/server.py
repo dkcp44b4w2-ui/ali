@@ -98,6 +98,7 @@ class PointageBase(BaseModel):
     heure_depart: str  # Format: HH:MM
     pause_minutes: int = 0  # Pause en minutes à déduire
     reference_machine: str
+    is_absent: bool = False  # Case absence
 
 class PointageCreate(PointageBase):
     pass
@@ -107,6 +108,7 @@ class PointageUpdate(BaseModel):
     heure_depart: Optional[str] = None
     pause_minutes: Optional[int] = None
     reference_machine: Optional[str] = None
+    is_absent: Optional[bool] = None
 
 class FactureRequest(BaseModel):
     month: str  # Format: YYYY-MM

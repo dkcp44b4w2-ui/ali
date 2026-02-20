@@ -14,7 +14,8 @@ import {
   Plus,
   Loader2,
   CheckCircle,
-  Trash2
+  Trash2,
+  ArrowRight
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
@@ -28,6 +29,25 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+// Helper function to calculate hours between two times
+const calculateHours = (arrival, departure) => {
+  if (!arrival || !departure) return 0;
+  
+  const [arrH, arrM] = arrival.split(":").map(Number);
+  const [depH, depM] = departure.split(":").map(Number);
+  
+  let arrMinutes = arrH * 60 + arrM;
+  let depMinutes = depH * 60 + depM;
+  
+  // Handle overnight shifts
+  if (depMinutes < arrMinutes) {
+    depMinutes += 24 * 60;
+  }
+  
+  const diffMinutes = depMinutes - arrMinutes;
+  return Math.round((diffMinutes / 60) * 100) / 100;
+};
+
 export default function AgentDashboard() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -37,9 +57,13 @@ export default function AgentDashboard() {
   
   // Form state
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [heures, setHeures] = useState("");
+  const [heureArrivee, setHeureArrivee] = useState("08:00");
+  const [heureDepart, setHeureDepart] = useState("17:00");
   const [machine, setMachine] = useState("");
   const [calendarOpen, setCalendarOpen] = useState(false);
+  
+  // Calculated hours preview
+  const [calculatedHours, setCalculatedHours] = useState(9);
   
   // Delete dialog
   const [deleteDialog, setDeleteDialog] = useState({ open: false, pointage: null });
@@ -48,6 +72,11 @@ export default function AgentDashboard() {
   useEffect(() => {
     fetchData();
   }, []);
+
+  // Update calculated hours when times change
+  useEffect(() => {
+    setCalculatedHours(calculateHours(heureArrivee, heureDepart));
+  }, [heureArrivee, heureDepart]);
 
   const fetchData = async () => {
     try {
@@ -68,14 +97,18 @@ export default function AgentDashboard() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    if (!heures || !machine) {
+    if (!heureArrivee || !heureDepart || !machine) {
       toast.error("Veuillez remplir tous les champs");
       return;
     }
 
-    const heuresNum = parseFloat(heures);
-    if (isNaN(heuresNum) || heuresNum <= 0 || heuresNum > 24) {
-      toast.error("Les heures doivent être entre 0 et 24");
+    if (calculatedHours <= 0) {
+      toast.error("L'heure de départ doit être après l'heure d'arrivée");
+      return;
+    }
+
+    if (calculatedHours > 24) {
+      toast.error("Le nombre d'heures ne peut pas dépasser 24h");
       return;
     }
 
@@ -85,12 +118,14 @@ export default function AgentDashboard() {
       const dateStr = format(selectedDate, "yyyy-MM-dd");
       await apiClient.post("/pointages", {
         date: dateStr,
-        heures_travaillees: heuresNum,
+        heure_arrivee: heureArrivee,
+        heure_depart: heureDepart,
         reference_machine: machine.toUpperCase()
       });
       
       toast.success("Pointage enregistré avec succès");
-      setHeures("");
+      setHeureArrivee("08:00");
+      setHeureDepart("17:00");
       setMachine("");
       setSelectedDate(new Date());
       fetchData();
@@ -227,20 +262,46 @@ export default function AgentDashboard() {
                   </Popover>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="heures">Heures travaillées</Label>
-                  <Input
-                    id="heures"
-                    type="number"
-                    step="0.5"
-                    min="0"
-                    max="24"
-                    placeholder="Ex: 8"
-                    value={heures}
-                    onChange={(e) => setHeures(e.target.value)}
-                    className="h-12"
-                    data-testid="hours-input"
-                  />
+                {/* Time inputs */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="heure-arrivee">Heure d'arrivée</Label>
+                    <Input
+                      id="heure-arrivee"
+                      type="time"
+                      value={heureArrivee}
+                      onChange={(e) => setHeureArrivee(e.target.value)}
+                      className="h-12"
+                      data-testid="arrival-time-input"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="heure-depart">Heure de départ</Label>
+                    <Input
+                      id="heure-depart"
+                      type="time"
+                      value={heureDepart}
+                      onChange={(e) => setHeureDepart(e.target.value)}
+                      className="h-12"
+                      data-testid="departure-time-input"
+                    />
+                  </div>
+                </div>
+
+                {/* Calculated hours preview */}
+                <div className="bg-slate-50 rounded-lg p-4 flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-slate-600">
+                    <Clock className="w-5 h-5" />
+                    <span>Heures calculées</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-slate-500">{heureArrivee}</span>
+                    <ArrowRight className="w-4 h-4 text-slate-400" />
+                    <span className="text-sm text-slate-500">{heureDepart}</span>
+                    <span className="text-xl font-bold text-blue-600 ml-2" data-testid="calculated-hours">
+                      {calculatedHours}h
+                    </span>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -285,26 +346,32 @@ export default function AgentDashboard() {
             </CardHeader>
             <CardContent>
               {pointages.length > 0 ? (
-                <div className="space-y-3 max-h-96 overflow-y-auto">
+                <div className="space-y-3 max-h-[500px] overflow-y-auto">
                   {pointages.map((pointage) => (
                     <div 
                       key={pointage.id}
                       className="flex items-center justify-between p-4 bg-slate-50 rounded-lg group"
                       data-testid={`pointage-${pointage.id}`}
                     >
-                      <div>
+                      <div className="flex-1 min-w-0">
                         <p className="font-medium text-slate-900">
                           {format(parseISO(pointage.date), "EEEE d MMMM yyyy", { locale: fr })}
                         </p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-sm text-slate-500">{pointage.heures_travaillees}h</span>
+                        <div className="flex items-center gap-3 mt-1 flex-wrap">
+                          <span className="text-sm text-slate-500 flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            {pointage.heure_arrivee} - {pointage.heure_depart}
+                          </span>
+                          <span className="text-sm font-semibold text-blue-600">
+                            {pointage.heures_travaillees}h
+                          </span>
                           <span className="machine-badge">{pointage.reference_machine}</span>
                         </div>
                       </div>
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-600 hover:bg-red-50"
+                        className="opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-600 hover:bg-red-50 flex-shrink-0"
                         onClick={() => setDeleteDialog({ open: true, pointage })}
                         data-testid={`delete-pointage-${pointage.id}`}
                       >

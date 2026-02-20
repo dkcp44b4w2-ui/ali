@@ -94,6 +94,15 @@ class PointageUpdate(BaseModel):
     pause_minutes: Optional[int] = None
     reference_machine: Optional[str] = None
 
+class TarifConfig(BaseModel):
+    taux_horaire: float = 25.0
+    taux_horaire_samedi: float = 35.0
+
+class FactureRequest(BaseModel):
+    month: str  # Format: YYYY-MM
+    taux_horaire: float
+    taux_horaire_samedi: float
+
 def calculate_hours_worked(heure_arrivee: str, heure_depart: str, pause_minutes: int = 0) -> float:
     """Calculate hours worked between arrival and departure times minus pause"""
     try:

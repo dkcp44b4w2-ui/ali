@@ -15,7 +15,8 @@ import {
   Loader2,
   CheckCircle,
   Trash2,
-  ArrowRight
+  ArrowRight,
+  Coffee
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
@@ -29,8 +30,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-// Helper function to calculate hours between two times
-const calculateHours = (arrival, departure) => {
+// Helper function to calculate hours between two times minus pause
+const calculateHours = (arrival, departure, pauseMinutes = 0) => {
   if (!arrival || !departure) return 0;
   
   const [arrH, arrM] = arrival.split(":").map(Number);
@@ -44,8 +45,19 @@ const calculateHours = (arrival, departure) => {
     depMinutes += 24 * 60;
   }
   
-  const diffMinutes = depMinutes - arrMinutes;
+  const diffMinutes = depMinutes - arrMinutes - pauseMinutes;
+  if (diffMinutes < 0) return 0;
   return Math.round((diffMinutes / 60) * 100) / 100;
+};
+
+// Format pause display
+const formatPause = (minutes) => {
+  if (!minutes || minutes === 0) return "Aucune";
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h > 0 && m > 0) return `${h}h ${m}min`;
+  if (h > 0) return `${h}h`;
+  return `${m}min`;
 };
 
 export default function AgentDashboard() {
@@ -55,15 +67,16 @@ export default function AgentDashboard() {
   const [pointages, setPointages] = useState([]);
   const [weeklyReport, setWeeklyReport] = useState(null);
   
-  // Form state
+  // Form state - Heure d'arrivée par défaut à 07:00
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [heureArrivee, setHeureArrivee] = useState("08:00");
+  const [heureArrivee, setHeureArrivee] = useState("07:00");
   const [heureDepart, setHeureDepart] = useState("17:00");
+  const [pauseMinutes, setPauseMinutes] = useState(0);
   const [machine, setMachine] = useState("");
   const [calendarOpen, setCalendarOpen] = useState(false);
   
   // Calculated hours preview
-  const [calculatedHours, setCalculatedHours] = useState(9);
+  const [calculatedHours, setCalculatedHours] = useState(10);
   
   // Delete dialog
   const [deleteDialog, setDeleteDialog] = useState({ open: false, pointage: null });
@@ -73,10 +86,10 @@ export default function AgentDashboard() {
     fetchData();
   }, []);
 
-  // Update calculated hours when times change
+  // Update calculated hours when times or pause change
   useEffect(() => {
-    setCalculatedHours(calculateHours(heureArrivee, heureDepart));
-  }, [heureArrivee, heureDepart]);
+    setCalculatedHours(calculateHours(heureArrivee, heureDepart, pauseMinutes));
+  }, [heureArrivee, heureDepart, pauseMinutes]);
 
   const fetchData = async () => {
     try {
@@ -98,12 +111,12 @@ export default function AgentDashboard() {
     e.preventDefault();
     
     if (!heureArrivee || !heureDepart || !machine) {
-      toast.error("Veuillez remplir tous les champs");
+      toast.error("Veuillez remplir tous les champs obligatoires");
       return;
     }
 
     if (calculatedHours <= 0) {
-      toast.error("L'heure de départ doit être après l'heure d'arrivée");
+      toast.error("Les heures travaillées doivent être supérieures à 0");
       return;
     }
 
@@ -120,12 +133,14 @@ export default function AgentDashboard() {
         date: dateStr,
         heure_arrivee: heureArrivee,
         heure_depart: heureDepart,
+        pause_minutes: parseInt(pauseMinutes) || 0,
         reference_machine: machine.toUpperCase()
       });
       
       toast.success("Pointage enregistré avec succès");
-      setHeureArrivee("08:00");
+      setHeureArrivee("07:00");
       setHeureDepart("17:00");
+      setPauseMinutes(0);
       setMachine("");
       setSelectedDate(new Date());
       fetchData();
@@ -230,7 +245,7 @@ export default function AgentDashboard() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">
                   <Label>Date</Label>
                   <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
@@ -288,17 +303,48 @@ export default function AgentDashboard() {
                   </div>
                 </div>
 
+                {/* Pause input */}
+                <div className="space-y-2">
+                  <Label htmlFor="pause" className="flex items-center gap-2">
+                    <Coffee className="w-4 h-4 text-amber-600" />
+                    Pause (en minutes)
+                  </Label>
+                  <Input
+                    id="pause"
+                    type="number"
+                    min="0"
+                    max="480"
+                    step="5"
+                    placeholder="Ex: 60 pour 1 heure"
+                    value={pauseMinutes}
+                    onChange={(e) => setPauseMinutes(e.target.value)}
+                    className="h-12"
+                    data-testid="pause-input"
+                  />
+                  <p className="text-xs text-slate-500">
+                    Temps de pause à déduire des heures travaillées
+                  </p>
+                </div>
+
                 {/* Calculated hours preview */}
-                <div className="bg-slate-50 rounded-lg p-4 flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-slate-600">
-                    <Clock className="w-5 h-5" />
-                    <span>Heures calculées</span>
+                <div className="bg-slate-50 rounded-lg p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm text-slate-600">Calcul des heures</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-slate-500">{heureArrivee}</span>
+                  <div className="flex items-center gap-2 text-sm">
+                    <span className="font-mono bg-white px-2 py-1 rounded border">{heureArrivee}</span>
                     <ArrowRight className="w-4 h-4 text-slate-400" />
-                    <span className="text-sm text-slate-500">{heureDepart}</span>
-                    <span className="text-xl font-bold text-blue-600 ml-2" data-testid="calculated-hours">
+                    <span className="font-mono bg-white px-2 py-1 rounded border">{heureDepart}</span>
+                    {pauseMinutes > 0 && (
+                      <>
+                        <span className="text-slate-400">-</span>
+                        <span className="font-mono bg-amber-50 text-amber-700 px-2 py-1 rounded border border-amber-200">
+                          {formatPause(parseInt(pauseMinutes))}
+                        </span>
+                      </>
+                    )}
+                    <span className="text-slate-400">=</span>
+                    <span className="text-xl font-bold text-blue-600" data-testid="calculated-hours">
                       {calculatedHours}h
                     </span>
                   </div>
@@ -346,7 +392,7 @@ export default function AgentDashboard() {
             </CardHeader>
             <CardContent>
               {pointages.length > 0 ? (
-                <div className="space-y-3 max-h-[500px] overflow-y-auto">
+                <div className="space-y-3 max-h-[550px] overflow-y-auto">
                   {pointages.map((pointage) => (
                     <div 
                       key={pointage.id}
@@ -362,6 +408,12 @@ export default function AgentDashboard() {
                             <Clock className="w-3 h-3" />
                             {pointage.heure_arrivee} - {pointage.heure_depart}
                           </span>
+                          {pointage.pause_minutes > 0 && (
+                            <span className="text-xs bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded flex items-center gap-1">
+                              <Coffee className="w-3 h-3" />
+                              {formatPause(pointage.pause_minutes)}
+                            </span>
+                          )}
                           <span className="text-sm font-semibold text-blue-600">
                             {pointage.heures_travaillees}h
                           </span>

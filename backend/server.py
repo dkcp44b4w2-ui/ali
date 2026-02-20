@@ -513,9 +513,14 @@ async def update_pointage(
         update_data["pause_minutes"] = pointage_data.pause_minutes
     if pointage_data.reference_machine is not None:
         update_data["reference_machine"] = pointage_data.reference_machine
+    if pointage_data.is_absent is not None:
+        update_data["is_absent"] = pointage_data.is_absent
+        if pointage_data.is_absent:
+            update_data["heures_travaillees"] = 0.0
     
-    # Recalculate hours if times or pause changed
-    if "heure_arrivee" in update_data or "heure_depart" in update_data or "pause_minutes" in update_data:
+    # Recalculate hours if times or pause changed (and not absent)
+    is_absent = update_data.get("is_absent", existing.get("is_absent", False))
+    if not is_absent and ("heure_arrivee" in update_data or "heure_depart" in update_data or "pause_minutes" in update_data):
         arr = update_data.get("heure_arrivee", existing.get("heure_arrivee", "07:00"))
         dep = update_data.get("heure_depart", existing.get("heure_depart", "17:00"))
         pause = update_data.get("pause_minutes", existing.get("pause_minutes", 0))

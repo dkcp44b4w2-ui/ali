@@ -14,16 +14,32 @@ import {
 import { 
   Users, 
   Clock, 
-  Wrench, 
   Calendar,
   TrendingUp,
   ArrowRight,
   Loader2,
-  CalendarDays
+  CalendarDays,
+  BarChart3
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { format, parse } from "date-fns";
 import { fr } from "date-fns/locale";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+  PieChart,
+  Pie,
+  Cell
+} from "recharts";
+
+// Colors for charts
+const COLORS = ['#2563EB', '#059669', '#D97706', '#E11D48', '#7C3AED', '#0891B2'];
 
 export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
@@ -65,6 +81,50 @@ export default function AdminDashboard() {
     }
   };
 
+  const formatShortMonth = (monthStr) => {
+    try {
+      const date = parse(monthStr, "yyyy-MM", new Date());
+      return format(date, "MMM", { locale: fr });
+    } catch {
+      return monthStr;
+    }
+  };
+
+  // Prepare chart data for weekly summary by employee
+  const getWeeklyChartData = () => {
+    if (!weeklyReport?.summaries) return [];
+    return weeklyReport.summaries.map((s, idx) => ({
+      name: `${s.user_prenom} ${s.user_nom?.charAt(0)}.`,
+      heures: s.total_heures,
+      jours: s.nombre_jours,
+      fill: COLORS[idx % COLORS.length]
+    }));
+  };
+
+  // Prepare chart data for monthly trends
+  const getMonthlyTrendData = () => {
+    if (!monthlyStats?.monthly_data) return [];
+    return monthlyStats.monthly_data
+      .slice(0, 6)
+      .reverse()
+      .map(m => ({
+        month: formatShortMonth(m.month),
+        heures_total: m.total_heures,
+        heures_samedi: m.heures_samedi,
+        jours: m.nombre_jours
+      }));
+  };
+
+  // Prepare pie chart data for current month distribution
+  const getPieChartData = () => {
+    if (!monthlyStats?.monthly_data?.[0]?.users) return [];
+    return monthlyStats.monthly_data[0].users.map((u, idx) => ({
+      name: `${u.user_prenom} ${u.user_nom?.charAt(0)}.`,
+      value: u.heures,
+      fill: COLORS[idx % COLORS.length]
+    }));
+  };
+
   if (loading) {
     return (
       <Layout>
@@ -78,6 +138,9 @@ export default function AdminDashboard() {
   const agentsCount = users.filter(u => u.role === "agent").length;
   const totalHours = weeklyReport?.total_heures_equipe || 0;
   const totalDays = weeklyReport?.total_jours_equipe || 0;
+  const weeklyChartData = getWeeklyChartData();
+  const monthlyTrendData = getMonthlyTrendData();
+  const pieChartData = getPieChartData();
 
   return (
     <Layout>
@@ -146,7 +209,167 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Monthly Stats */}
+        {/* Charts Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Weekly Hours by Employee Bar Chart */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+                <BarChart3 className="w-5 h-5 text-blue-600" />
+                Heures par salarié (semaine)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {weeklyChartData.length > 0 ? (
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={weeklyChartData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <XAxis 
+                      dataKey="name" 
+                      tick={{ fontSize: 12, fill: '#64748B' }}
+                      angle={-45}
+                      textAnchor="end"
+                      height={60}
+                    />
+                    <YAxis 
+                      tick={{ fontSize: 12, fill: '#64748B' }}
+                      label={{ value: 'Heures', angle: -90, position: 'insideLeft', fill: '#64748B' }}
+                    />
+                    <Tooltip 
+                      contentStyle={{ 
+                        backgroundColor: '#fff', 
+                        border: '1px solid #E2E8F0',
+                        borderRadius: '8px',
+                        boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)'
+                      }}
+                      formatter={(value) => [`${value}h`, 'Heures']}
+                    />
+                    <Bar 
+                      dataKey="heures" 
+                      radius={[4, 4, 0, 0]}
+                      maxBarSize={60}
+                    >
+                      {weeklyChartData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-[300px] flex items-center justify-center text-slate-500">
+                  <div className="text-center">
+                    <BarChart3 className="w-12 h-12 mx-auto mb-4 text-slate-300" />
+                    <p>Aucune donnée cette semaine</p>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Monthly Distribution Pie Chart */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+                <CalendarDays className="w-5 h-5 text-emerald-600" />
+                Répartition heures du mois
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {pieChartData.length > 0 ? (
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={pieChartData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={100}
+                      paddingAngle={2}
+                      dataKey="value"
+                      label={({ name, value }) => `${name}: ${value.toFixed(1)}h`}
+                      labelLine={{ stroke: '#94A3B8', strokeWidth: 1 }}
+                    >
+                      {pieChartData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                      ))}
+                    </Pie>
+                    <Tooltip 
+                      contentStyle={{ 
+                        backgroundColor: '#fff', 
+                        border: '1px solid #E2E8F0',
+                        borderRadius: '8px'
+                      }}
+                      formatter={(value) => [`${value.toFixed(1)}h`, 'Heures']}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-[300px] flex items-center justify-center text-slate-500">
+                  <div className="text-center">
+                    <CalendarDays className="w-12 h-12 mx-auto mb-4 text-slate-300" />
+                    <p>Aucune donnée ce mois</p>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Monthly Trend Chart */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+              <TrendingUp className="w-5 h-5 text-purple-600" />
+              Évolution mensuelle de l'équipe
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {monthlyTrendData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={monthlyTrendData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <XAxis 
+                    dataKey="month" 
+                    tick={{ fontSize: 12, fill: '#64748B' }}
+                  />
+                  <YAxis 
+                    tick={{ fontSize: 12, fill: '#64748B' }}
+                    label={{ value: 'Heures', angle: -90, position: 'insideLeft', fill: '#64748B' }}
+                  />
+                  <Tooltip 
+                    contentStyle={{ 
+                      backgroundColor: '#fff', 
+                      border: '1px solid #E2E8F0',
+                      borderRadius: '8px',
+                      boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)'
+                    }}
+                    formatter={(value, name) => {
+                      const labels = { heures_total: 'Heures totales', heures_samedi: 'Heures samedi' };
+                      return [`${value.toFixed(1)}h`, labels[name] || name];
+                    }}
+                  />
+                  <Legend 
+                    formatter={(value) => {
+                      const labels = { heures_total: 'Heures totales', heures_samedi: 'Heures samedi' };
+                      return labels[value] || value;
+                    }}
+                  />
+                  <Bar dataKey="heures_total" fill="#2563EB" radius={[4, 4, 0, 0]} name="heures_total" />
+                  <Bar dataKey="heures_samedi" fill="#F97316" radius={[4, 4, 0, 0]} name="heures_samedi" />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-[300px] flex items-center justify-center text-slate-500">
+                <div className="text-center">
+                  <TrendingUp className="w-12 h-12 mx-auto mb-4 text-slate-300" />
+                  <p>Aucune donnée mensuelle</p>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Monthly Stats Cards */}
         <div>
           <h2 className="text-lg font-semibold text-slate-700 mb-4">Ce mois-ci</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -216,7 +439,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Monthly Details by Employee */}
+        {/* Monthly Details Table */}
         {monthlyStats?.monthly_data?.length > 0 && (
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
@@ -283,7 +506,7 @@ export default function AdminDashboard() {
           </Card>
         )}
 
-        {/* Main Grid */}
+        {/* Bottom Grid - Team Summary & Quick Actions */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Team Summary */}
           <Card className="lg:col-span-2">

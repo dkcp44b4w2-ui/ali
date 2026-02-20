@@ -841,6 +841,60 @@ async def calculate_facture(
         details_par_agent=list(agent_details.values())
     )
 
+# ============== ALERT ROUTES ==============
+
+@api_router.get("/alerts/check-missing-pointages")
+async def check_missing_pointages(current_user: dict = Depends(get_admin_user)):
+    """Check for agents who haven't clocked in today and send alert"""
+    today = datetime.now(timezone.utc).date()
+    
+    # Only check Monday to Friday
+    if today.weekday() >= 5:
+        return {"message": "Pas de vérification le weekend", "missing_agents": []}
+    
+    missing_agents = await check_missing_pointages_and_alert()
+    
+    return {
+        "date": today.isoformat(),
+        "missing_count": len(missing_agents),
+        "missing_agents": [
+            {"nom": a['nom'], "prenom": a['prenom'], "email": a['email']}
+            for a in missing_agents
+        ]
+    }
+
+@api_router.post("/alerts/send-missing-pointage-alert")
+async def send_alert(current_user: dict = Depends(get_admin_user)):
+    """Manually trigger the missing pointage alert email"""
+    today = datetime.now(timezone.utc).date()
+    
+    missing_agents = await check_missing_pointages_and_alert()
+    
+    if not missing_agents:
+        return {"message": "Tous les agents ont pointé aujourd'hui", "sent": False}
+    
+    success = send_missing_pointage_alert(missing_agents, today.isoformat())
+    
+    return {
+        "message": f"Alerte envoyée pour {len(missing_agents)} agent(s)" if success else "Échec de l'envoi (SendGrid non configuré)",
+        "sent": success,
+        "missing_agents": [
+            {"nom": a['nom'], "prenom": a['prenom']}
+            for a in missing_agents
+        ]
+    }
+
+@api_router.get("/alerts/config")
+async def get_alert_config(current_user: dict = Depends(get_admin_user)):
+    """Get current alert configuration"""
+    return {
+        "sendgrid_configured": bool(SENDGRID_API_KEY),
+        "sender_email": SENDER_EMAIL,
+        "alert_email": ALERT_EMAIL,
+        "alert_time": "20:00",
+        "alert_days": "Lundi - Vendredi"
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 

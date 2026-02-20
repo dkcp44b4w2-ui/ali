@@ -82,6 +82,7 @@ class PointageBase(BaseModel):
     date: str  # Format: YYYY-MM-DD
     heure_arrivee: str  # Format: HH:MM
     heure_depart: str  # Format: HH:MM
+    pause_minutes: int = 0  # Pause en minutes à déduire
     reference_machine: str
 
 class PointageCreate(PointageBase):
@@ -90,10 +91,11 @@ class PointageCreate(PointageBase):
 class PointageUpdate(BaseModel):
     heure_arrivee: Optional[str] = None
     heure_depart: Optional[str] = None
+    pause_minutes: Optional[int] = None
     reference_machine: Optional[str] = None
 
-def calculate_hours_worked(heure_arrivee: str, heure_depart: str) -> float:
-    """Calculate hours worked between arrival and departure times"""
+def calculate_hours_worked(heure_arrivee: str, heure_depart: str, pause_minutes: int = 0) -> float:
+    """Calculate hours worked between arrival and departure times minus pause"""
     try:
         arr_parts = heure_arrivee.split(":")
         dep_parts = heure_depart.split(":")
@@ -104,7 +106,9 @@ def calculate_hours_worked(heure_arrivee: str, heure_depart: str) -> float:
         if dep_minutes < arr_minutes:
             dep_minutes += 24 * 60
         
-        diff_minutes = dep_minutes - arr_minutes
+        diff_minutes = dep_minutes - arr_minutes - pause_minutes
+        if diff_minutes < 0:
+            diff_minutes = 0
         return round(diff_minutes / 60, 2)
     except:
         return 0.0
@@ -126,6 +130,7 @@ class PointageResponse(BaseModel):
     date: str
     heure_arrivee: str
     heure_depart: str
+    pause_minutes: int
     heures_travaillees: float
     reference_machine: str
     created_at: str
@@ -195,6 +200,7 @@ def pointage_to_response(pointage: dict) -> PointageResponse:
         date=pointage['date'],
         heure_arrivee=pointage.get('heure_arrivee', ''),
         heure_depart=pointage.get('heure_depart', ''),
+        pause_minutes=pointage.get('pause_minutes', 0),
         heures_travaillees=pointage.get('heures_travaillees', 0.0),
         reference_machine=pointage['reference_machine'],
         created_at=created_at
@@ -339,8 +345,12 @@ async def create_pointage(pointage_data: PointageCreate, current_user: dict = De
     if existing:
         raise HTTPException(status_code=400, detail="Un pointage existe déjà pour cette date")
     
-    # Calculate hours worked automatically
-    heures_travaillees = calculate_hours_worked(pointage_data.heure_arrivee, pointage_data.heure_depart)
+    # Calculate hours worked automatically (minus pause)
+    heures_travaillees = calculate_hours_worked(
+        pointage_data.heure_arrivee, 
+        pointage_data.heure_depart,
+        pointage_data.pause_minutes
+    )
     
     pointage_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc)
@@ -353,6 +363,7 @@ async def create_pointage(pointage_data: PointageCreate, current_user: dict = De
         "date": pointage_data.date,
         "heure_arrivee": pointage_data.heure_arrivee,
         "heure_depart": pointage_data.heure_depart,
+        "pause_minutes": pointage_data.pause_minutes,
         "heures_travaillees": heures_travaillees,
         "reference_machine": pointage_data.reference_machine,
         "created_at": now.isoformat()
@@ -382,14 +393,17 @@ async def update_pointage(
         update_data["heure_arrivee"] = pointage_data.heure_arrivee
     if pointage_data.heure_depart is not None:
         update_data["heure_depart"] = pointage_data.heure_depart
+    if pointage_data.pause_minutes is not None:
+        update_data["pause_minutes"] = pointage_data.pause_minutes
     if pointage_data.reference_machine is not None:
         update_data["reference_machine"] = pointage_data.reference_machine
     
-    # Recalculate hours if times changed
-    if "heure_arrivee" in update_data or "heure_depart" in update_data:
-        arr = update_data.get("heure_arrivee", existing.get("heure_arrivee", "08:00"))
+    # Recalculate hours if times or pause changed
+    if "heure_arrivee" in update_data or "heure_depart" in update_data or "pause_minutes" in update_data:
+        arr = update_data.get("heure_arrivee", existing.get("heure_arrivee", "07:00"))
         dep = update_data.get("heure_depart", existing.get("heure_depart", "17:00"))
-        update_data["heures_travaillees"] = calculate_hours_worked(arr, dep)
+        pause = update_data.get("pause_minutes", existing.get("pause_minutes", 0))
+        update_data["heures_travaillees"] = calculate_hours_worked(arr, dep, pause)
     
     if update_data:
         await db.pointages.update_one({"id": pointage_id}, {"$set": update_data})

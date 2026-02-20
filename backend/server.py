@@ -477,7 +477,7 @@ async def get_monthly_stats(
     user_id: Optional[str] = None,
     current_user: dict = Depends(get_current_user)
 ):
-    """Get monthly statistics for current year"""
+    """Get monthly statistics for current year including Saturday hours"""
     today = datetime.now(timezone.utc).date()
     year_start = today.replace(month=1, day=1)
     
@@ -504,11 +504,23 @@ async def get_monthly_stats(
             monthly_data[month] = {
                 "month": month,
                 "total_heures": 0,
+                "heures_samedi": 0,
                 "nombre_jours": 0,
+                "nombre_samedis": 0,
                 "users": {}
             }
-        monthly_data[month]['total_heures'] += p.get('heures_travaillees', 0)
+        
+        heures = p.get('heures_travaillees', 0)
+        monthly_data[month]['total_heures'] += heures
         monthly_data[month]['nombre_jours'] += 1
+        
+        # Check if it's Saturday (weekday 5)
+        date_obj = datetime.strptime(p['date'], "%Y-%m-%d").date()
+        is_saturday = date_obj.weekday() == 5
+        
+        if is_saturday:
+            monthly_data[month]['heures_samedi'] += heures
+            monthly_data[month]['nombre_samedis'] += 1
         
         uid = p['user_id']
         if uid not in monthly_data[month]['users']:
@@ -517,10 +529,15 @@ async def get_monthly_stats(
                 "user_nom": p.get('user_nom', ''),
                 "user_prenom": p.get('user_prenom', ''),
                 "heures": 0,
-                "jours": 0
+                "heures_samedi": 0,
+                "jours": 0,
+                "samedis": 0
             }
-        monthly_data[month]['users'][uid]['heures'] += p.get('heures_travaillees', 0)
+        monthly_data[month]['users'][uid]['heures'] += heures
         monthly_data[month]['users'][uid]['jours'] += 1
+        if is_saturday:
+            monthly_data[month]['users'][uid]['heures_samedi'] += heures
+            monthly_data[month]['users'][uid]['samedis'] += 1
     
     # Convert users dict to list and sort by month
     result = []
@@ -531,13 +548,20 @@ async def get_monthly_stats(
     
     # Current month stats
     current_month = today.strftime("%Y-%m")
-    current_month_data = monthly_data.get(current_month, {"total_heures": 0, "nombre_jours": 0})
+    current_month_data = monthly_data.get(current_month, {
+        "total_heures": 0, 
+        "heures_samedi": 0,
+        "nombre_jours": 0,
+        "nombre_samedis": 0
+    })
     
     return {
         "year": today.year,
         "current_month": current_month,
         "current_month_heures": current_month_data.get('total_heures', 0),
+        "current_month_heures_samedi": current_month_data.get('heures_samedi', 0),
         "current_month_jours": current_month_data.get('nombre_jours', 0),
+        "current_month_samedis": current_month_data.get('nombre_samedis', 0),
         "monthly_data": result
     }
 

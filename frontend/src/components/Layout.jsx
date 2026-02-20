@@ -11,7 +11,8 @@ import {
   X,
   Wrench,
   Clock,
-  ChevronRight
+  ChevronRight,
+  Calculator
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -26,6 +27,7 @@ const adminNavItems = [
   { path: "/admin", label: "Tableau de bord", icon: LayoutDashboard },
   { path: "/admin/employees", label: "Employés", icon: Users },
   { path: "/admin/reports", label: "Rapports", icon: FileText },
+  { path: "/admin/facturation", label: "Facturation", icon: Calculator },
 ];
 
 const agentNavItems = [

@@ -25,10 +25,10 @@ import {
   Loader2,
   FileText,
   Users,
-  Wrench,
-  TrendingUp
+  TrendingUp,
+  CalendarDays
 } from "lucide-react";
-import { format, parseISO, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
+import { format, parseISO, parse } from "date-fns";
 import { fr } from "date-fns/locale";
 
 export default function ReportsPage() {
@@ -38,6 +38,7 @@ export default function ReportsPage() {
   const [report, setReport] = useState(null);
   const [users, setUsers] = useState([]);
   const [pointages, setPointages] = useState([]);
+  const [monthlyStats, setMonthlyStats] = useState(null);
 
   useEffect(() => {
     fetchInitialData();
@@ -49,10 +50,12 @@ export default function ReportsPage() {
 
   const fetchInitialData = async () => {
     try {
-      const [usersRes] = await Promise.all([
-        apiClient.get("/users")
+      const [usersRes, monthlyRes] = await Promise.all([
+        apiClient.get("/users"),
+        apiClient.get("/reports/monthly-stats")
       ]);
       setUsers(usersRes.data.filter(u => u.role === "agent"));
+      setMonthlyStats(monthlyRes.data);
     } catch (error) {
       console.error("Error fetching initial data:", error);
     }
@@ -89,6 +92,25 @@ export default function ReportsPage() {
       return `Semaine du ${format(start, "d MMMM", { locale: fr })} au ${format(end, "d MMMM yyyy", { locale: fr })}`;
     }
     return format(start, "MMMM yyyy", { locale: fr });
+  };
+
+  const formatMonthName = (monthStr) => {
+    try {
+      const date = parse(monthStr, "yyyy-MM", new Date());
+      return format(date, "MMMM yyyy", { locale: fr });
+    } catch {
+      return monthStr;
+    }
+  };
+
+  // Check if a date is Saturday
+  const isSaturday = (dateStr) => {
+    try {
+      const date = parseISO(dateStr);
+      return date.getDay() === 6;
+    } catch {
+      return false;
+    }
   };
 
   if (loading && !report) {
@@ -139,7 +161,7 @@ export default function ReportsPage() {
         </div>
 
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card className="stats-card">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
@@ -217,6 +239,10 @@ export default function ReportsPage() {
             <TabsTrigger value="details" data-testid="tab-details">
               <Calendar className="w-4 h-4 mr-2" />
               Détails
+            </TabsTrigger>
+            <TabsTrigger value="monthly" data-testid="tab-monthly">
+              <CalendarDays className="w-4 h-4 mr-2" />
+              Par Mois
             </TabsTrigger>
           </TabsList>
 
@@ -316,9 +342,20 @@ export default function ReportsPage() {
                       </TableHeader>
                       <TableBody>
                         {pointages.map((pointage) => (
-                          <TableRow key={pointage.id} data-testid={`pointage-row-${pointage.id}`}>
+                          <TableRow 
+                            key={pointage.id} 
+                            data-testid={`pointage-row-${pointage.id}`}
+                            className={isSaturday(pointage.date) ? "bg-orange-50" : ""}
+                          >
                             <TableCell className="font-medium">
-                              {format(parseISO(pointage.date), "EEEE d MMMM", { locale: fr })}
+                              <div className="flex items-center gap-2">
+                                {format(parseISO(pointage.date), "EEEE d MMMM", { locale: fr })}
+                                {isSaturday(pointage.date) && (
+                                  <span className="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded">
+                                    Samedi
+                                  </span>
+                                )}
+                              </div>
                             </TableCell>
                             <TableCell>
                               {pointage.user_prenom} {pointage.user_nom}
@@ -329,7 +366,7 @@ export default function ReportsPage() {
                             <TableCell className="text-center font-mono text-sm">
                               {pointage.heure_depart}
                             </TableCell>
-                            <TableCell className="text-center font-semibold text-blue-600">
+                            <TableCell className={`text-center font-semibold ${isSaturday(pointage.date) ? "text-orange-600" : "text-blue-600"}`}>
                               {pointage.heures_travaillees}h
                             </TableCell>
                             <TableCell>
@@ -344,6 +381,99 @@ export default function ReportsPage() {
                   <div className="text-center py-12 text-slate-500">
                     <Calendar className="w-12 h-12 mx-auto mb-4 text-slate-300" />
                     <p>Aucun pointage pour cette période</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Monthly Tab */}
+          <TabsContent value="monthly">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CalendarDays className="w-5 h-5 text-slate-500" />
+                  Heures travaillées par mois (avec Samedis)
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {monthlyStats?.monthly_data?.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-slate-50">
+                          <TableHead className="uppercase text-xs tracking-wider">Mois</TableHead>
+                          <TableHead className="uppercase text-xs tracking-wider">Agent</TableHead>
+                          <TableHead className="uppercase text-xs tracking-wider text-center">Jours</TableHead>
+                          <TableHead className="uppercase text-xs tracking-wider text-center">Heures Total</TableHead>
+                          <TableHead className="uppercase text-xs tracking-wider text-center">Samedis</TableHead>
+                          <TableHead className="uppercase text-xs tracking-wider text-center text-orange-600">Heures Samedi</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {monthlyStats.monthly_data.map((month) => (
+                          <>
+                            {month.users.map((user, idx) => (
+                              <TableRow key={`${month.month}-${user.user_id}`} className="table-row-hover">
+                                {idx === 0 && (
+                                  <TableCell 
+                                    className="font-semibold capitalize bg-slate-50" 
+                                    rowSpan={month.users.length}
+                                  >
+                                    <div>
+                                      <div>{formatMonthName(month.month)}</div>
+                                      <div className="text-xs text-slate-500 font-normal mt-1">
+                                        Total: {month.total_heures.toFixed(1)}h
+                                      </div>
+                                      <div className="text-xs text-orange-600 font-normal">
+                                        Samedis: {month.heures_samedi.toFixed(1)}h
+                                      </div>
+                                    </div>
+                                  </TableCell>
+                                )}
+                                <TableCell>
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-8 h-8 bg-slate-200 rounded-full flex items-center justify-center">
+                                      <span className="text-xs font-medium text-slate-600">
+                                        {user.user_prenom?.[0]}{user.user_nom?.[0]}
+                                      </span>
+                                    </div>
+                                    {user.user_prenom} {user.user_nom}
+                                  </div>
+                                </TableCell>
+                                <TableCell className="text-center">{user.jours}</TableCell>
+                                <TableCell className="text-center font-semibold text-blue-600">
+                                  {user.heures.toFixed(1)}h
+                                </TableCell>
+                                <TableCell className="text-center">{user.samedis}</TableCell>
+                                <TableCell className="text-center font-semibold text-orange-600">
+                                  {user.heures_samedi.toFixed(1)}h
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                            {/* Month Total Row */}
+                            <TableRow className="bg-slate-100 font-semibold">
+                              <TableCell colSpan={2} className="text-right">
+                                Total {formatMonthName(month.month)}
+                              </TableCell>
+                              <TableCell className="text-center">{month.nombre_jours}</TableCell>
+                              <TableCell className="text-center text-blue-600">
+                                {month.total_heures.toFixed(1)}h
+                              </TableCell>
+                              <TableCell className="text-center">{month.nombre_samedis}</TableCell>
+                              <TableCell className="text-center text-orange-600">
+                                {month.heures_samedi.toFixed(1)}h
+                              </TableCell>
+                            </TableRow>
+                          </>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                ) : (
+                  <div className="text-center py-12 text-slate-500">
+                    <CalendarDays className="w-12 h-12 mx-auto mb-4 text-slate-300" />
+                    <p>Aucune donnée mensuelle disponible</p>
                   </div>
                 )}
               </CardContent>

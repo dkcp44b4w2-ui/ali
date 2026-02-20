@@ -313,7 +313,8 @@ def pointage_to_response(pointage: dict) -> PointageResponse:
         heure_depart=pointage.get('heure_depart', ''),
         pause_minutes=pointage.get('pause_minutes', 0),
         heures_travaillees=pointage.get('heures_travaillees', 0.0),
-        reference_machine=pointage['reference_machine'],
+        reference_machine=pointage.get('reference_machine', ''),
+        is_absent=pointage.get('is_absent', False),
         created_at=created_at
     )
 

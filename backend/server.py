@@ -458,7 +458,7 @@ async def get_reports_summary(
                 "nombre_jours": 0,
                 "machines": []
             }
-        user_totals[uid]['total_heures'] += p['heures_travaillees']
+        user_totals[uid]['total_heures'] += p.get('heures_travaillees', 0)
         user_totals[uid]['nombre_jours'] += 1
         if p['reference_machine'] not in user_totals[uid]['machines']:
             user_totals[uid]['machines'].append(p['reference_machine'])
@@ -470,6 +470,75 @@ async def get_reports_summary(
         "summaries": list(user_totals.values()),
         "total_heures_equipe": sum(u['total_heures'] for u in user_totals.values()),
         "total_jours_equipe": sum(u['nombre_jours'] for u in user_totals.values())
+    }
+
+@api_router.get("/reports/monthly-stats")
+async def get_monthly_stats(
+    user_id: Optional[str] = None,
+    current_user: dict = Depends(get_current_user)
+):
+    """Get monthly statistics for current year"""
+    today = datetime.now(timezone.utc).date()
+    year_start = today.replace(month=1, day=1)
+    
+    query = {
+        "date": {
+            "$gte": year_start.isoformat(),
+            "$lte": today.isoformat()
+        }
+    }
+    
+    # Agents can only see their own stats
+    if current_user['role'] != 'admin':
+        query['user_id'] = current_user['id']
+    elif user_id:
+        query['user_id'] = user_id
+    
+    pointages = await db.pointages.find(query, {"_id": 0}).to_list(10000)
+    
+    # Group by month
+    monthly_data = {}
+    for p in pointages:
+        month = p['date'][:7]  # YYYY-MM
+        if month not in monthly_data:
+            monthly_data[month] = {
+                "month": month,
+                "total_heures": 0,
+                "nombre_jours": 0,
+                "users": {}
+            }
+        monthly_data[month]['total_heures'] += p.get('heures_travaillees', 0)
+        monthly_data[month]['nombre_jours'] += 1
+        
+        uid = p['user_id']
+        if uid not in monthly_data[month]['users']:
+            monthly_data[month]['users'][uid] = {
+                "user_id": uid,
+                "user_nom": p.get('user_nom', ''),
+                "user_prenom": p.get('user_prenom', ''),
+                "heures": 0,
+                "jours": 0
+            }
+        monthly_data[month]['users'][uid]['heures'] += p.get('heures_travaillees', 0)
+        monthly_data[month]['users'][uid]['jours'] += 1
+    
+    # Convert users dict to list and sort by month
+    result = []
+    for month_key in sorted(monthly_data.keys(), reverse=True):
+        data = monthly_data[month_key]
+        data['users'] = list(data['users'].values())
+        result.append(data)
+    
+    # Current month stats
+    current_month = today.strftime("%Y-%m")
+    current_month_data = monthly_data.get(current_month, {"total_heures": 0, "nombre_jours": 0})
+    
+    return {
+        "year": today.year,
+        "current_month": current_month,
+        "current_month_heures": current_month_data.get('total_heures', 0),
+        "current_month_jours": current_month_data.get('nombre_jours', 0),
+        "monthly_data": result
     }
 
 # ============== INIT DATA ==============

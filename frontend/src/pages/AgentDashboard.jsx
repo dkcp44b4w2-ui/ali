@@ -16,7 +16,8 @@ import {
   CheckCircle,
   Trash2,
   ArrowRight,
-  Coffee
+  Coffee,
+  Pencil
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
@@ -81,6 +82,16 @@ export default function AgentDashboard() {
   // Delete dialog
   const [deleteDialog, setDeleteDialog] = useState({ open: false, pointage: null });
   const [deleting, setDeleting] = useState(false);
+  
+  // Edit dialog
+  const [editDialog, setEditDialog] = useState({ open: false, pointage: null });
+  const [editForm, setEditForm] = useState({
+    heure_arrivee: "",
+    heure_depart: "",
+    pause_minutes: 0,
+    reference_machine: ""
+  });
+  const [editCalculatedHours, setEditCalculatedHours] = useState(0);
 
   useEffect(() => {
     fetchData();
@@ -88,8 +99,17 @@ export default function AgentDashboard() {
 
   // Update calculated hours when times or pause change
   useEffect(() => {
-    setCalculatedHours(calculateHours(heureArrivee, heureDepart, pauseMinutes));
+    setCalculatedHours(calculateHours(heureArrivee, heureDepart, parseInt(pauseMinutes) || 0));
   }, [heureArrivee, heureDepart, pauseMinutes]);
+
+  // Update edit calculated hours
+  useEffect(() => {
+    setEditCalculatedHours(calculateHours(
+      editForm.heure_arrivee, 
+      editForm.heure_depart, 
+      parseInt(editForm.pause_minutes) || 0
+    ));
+  }, [editForm.heure_arrivee, editForm.heure_depart, editForm.pause_minutes]);
 
   const fetchData = async () => {
     try {
@@ -117,11 +137,6 @@ export default function AgentDashboard() {
 
     if (calculatedHours <= 0) {
       toast.error("Les heures travaillées doivent être supérieures à 0");
-      return;
-    }
-
-    if (calculatedHours > 24) {
-      toast.error("Le nombre d'heures ne peut pas dépasser 24h");
       return;
     }
 
@@ -165,6 +180,37 @@ export default function AgentDashboard() {
       toast.error("Erreur lors de la suppression");
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const openEditDialog = (pointage) => {
+    setEditForm({
+      heure_arrivee: pointage.heure_arrivee,
+      heure_depart: pointage.heure_depart,
+      pause_minutes: pointage.pause_minutes || 0,
+      reference_machine: pointage.reference_machine
+    });
+    setEditDialog({ open: true, pointage });
+  };
+
+  const handleEdit = async () => {
+    if (!editDialog.pointage) return;
+    
+    setSubmitting(true);
+    try {
+      await apiClient.put(`/pointages/${editDialog.pointage.id}`, {
+        heure_arrivee: editForm.heure_arrivee,
+        heure_depart: editForm.heure_depart,
+        pause_minutes: parseInt(editForm.pause_minutes) || 0,
+        reference_machine: editForm.reference_machine.toUpperCase()
+      });
+      toast.success("Pointage modifié avec succès");
+      setEditDialog({ open: false, pointage: null });
+      fetchData();
+    } catch (error) {
+      toast.error("Erreur lors de la modification");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -321,9 +367,6 @@ export default function AgentDashboard() {
                     className="h-12"
                     data-testid="pause-input"
                   />
-                  <p className="text-xs text-slate-500">
-                    Temps de pause à déduire des heures travaillées
-                  </p>
                 </div>
 
                 {/* Calculated hours preview */}
@@ -331,11 +374,11 @@ export default function AgentDashboard() {
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm text-slate-600">Calcul des heures</span>
                   </div>
-                  <div className="flex items-center gap-2 text-sm">
+                  <div className="flex items-center gap-2 text-sm flex-wrap">
                     <span className="font-mono bg-white px-2 py-1 rounded border">{heureArrivee}</span>
                     <ArrowRight className="w-4 h-4 text-slate-400" />
                     <span className="font-mono bg-white px-2 py-1 rounded border">{heureDepart}</span>
-                    {pauseMinutes > 0 && (
+                    {parseInt(pauseMinutes) > 0 && (
                       <>
                         <span className="text-slate-400">-</span>
                         <span className="font-mono bg-amber-50 text-amber-700 px-2 py-1 rounded border border-amber-200">
@@ -420,15 +463,26 @@ export default function AgentDashboard() {
                           <span className="machine-badge">{pointage.reference_machine}</span>
                         </div>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-600 hover:bg-red-50 flex-shrink-0"
-                        onClick={() => setDeleteDialog({ open: true, pointage })}
-                        data-testid={`delete-pointage-${pointage.id}`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-blue-500 hover:text-blue-600 hover:bg-blue-50"
+                          onClick={() => openEditDialog(pointage)}
+                          data-testid={`edit-pointage-${pointage.id}`}
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-red-500 hover:text-red-600 hover:bg-red-50"
+                          onClick={() => setDeleteDialog({ open: true, pointage })}
+                          data-testid={`delete-pointage-${pointage.id}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -443,6 +497,84 @@ export default function AgentDashboard() {
           </Card>
         </div>
       </div>
+
+      {/* Edit Dialog */}
+      <Dialog open={editDialog.open} onOpenChange={(open) => setEditDialog({ ...editDialog, open })}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Modifier le pointage</DialogTitle>
+            <DialogDescription>
+              {editDialog.pointage && format(parseISO(editDialog.pointage.date), "EEEE d MMMM yyyy", { locale: fr })}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Heure d'arrivée</Label>
+                <Input
+                  type="time"
+                  value={editForm.heure_arrivee}
+                  onChange={(e) => setEditForm({ ...editForm, heure_arrivee: e.target.value })}
+                  className="h-12"
+                  data-testid="edit-arrival-input"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Heure de départ</Label>
+                <Input
+                  type="time"
+                  value={editForm.heure_depart}
+                  onChange={(e) => setEditForm({ ...editForm, heure_depart: e.target.value })}
+                  className="h-12"
+                  data-testid="edit-departure-input"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Pause (minutes)</Label>
+              <Input
+                type="number"
+                min="0"
+                value={editForm.pause_minutes}
+                onChange={(e) => setEditForm({ ...editForm, pause_minutes: e.target.value })}
+                className="h-12"
+                data-testid="edit-pause-input"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Référence Machine</Label>
+              <Input
+                type="text"
+                value={editForm.reference_machine}
+                onChange={(e) => setEditForm({ ...editForm, reference_machine: e.target.value })}
+                className="h-12 uppercase"
+                data-testid="edit-machine-input"
+              />
+            </div>
+            <div className="bg-slate-50 rounded-lg p-3 text-center">
+              <span className="text-sm text-slate-600">Heures calculées: </span>
+              <span className="text-lg font-bold text-blue-600">{editCalculatedHours}h</span>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setEditDialog({ open: false, pointage: null })}
+              disabled={submitting}
+            >
+              Annuler
+            </Button>
+            <Button
+              onClick={handleEdit}
+              disabled={submitting}
+              className="bg-blue-600 hover:bg-blue-700"
+              data-testid="confirm-edit-button"
+            >
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Enregistrer"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialog.open} onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}>

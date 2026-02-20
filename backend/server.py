@@ -167,6 +167,7 @@ class PointageResponse(BaseModel):
     pause_minutes: int
     heures_travaillees: float
     reference_machine: str
+    is_absent: bool
     created_at: str
 
 # ============== HELPERS ==============

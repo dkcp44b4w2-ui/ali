@@ -184,6 +184,82 @@ def create_access_token(data: dict) -> str:
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
+# ============== EMAIL FUNCTIONS ==============
+
+def send_alert_email(subject: str, content: str):
+    """Send alert email via SendGrid"""
+    if not SENDGRID_AVAILABLE or not SENDGRID_API_KEY:
+        logger.warning(f"SendGrid not configured. Alert: {subject}")
+        return False
+    
+    try:
+        message = Mail(
+            from_email=SENDER_EMAIL,
+            to_emails=ALERT_EMAIL,
+            subject=subject,
+            html_content=content
+        )
+        sg = SendGridAPIClient(SENDGRID_API_KEY)
+        response = sg.send(message)
+        return response.status_code == 202
+    except Exception as e:
+        logger.error(f"Failed to send email: {str(e)}")
+        return False
+
+async def check_missing_pointages_and_alert():
+    """Check for agents who haven't clocked in today (run after 20:00 weekdays)"""
+    now = datetime.now(timezone.utc)
+    # Only check Monday to Friday
+    if now.weekday() >= 5:  # Saturday=5, Sunday=6
+        return []
+    
+    today = now.date().isoformat()
+    
+    # Get all agents
+    agents = await db.users.find({"role": "agent"}, {"_id": 0}).to_list(100)
+    
+    # Get today's pointages
+    today_pointages = await db.pointages.find({"date": today}, {"_id": 0}).to_list(100)
+    agents_with_pointage = {p['user_id'] for p in today_pointages}
+    
+    # Find agents without pointage
+    missing_agents = [a for a in agents if a['id'] not in agents_with_pointage]
+    
+    return missing_agents
+
+def send_missing_pointage_alert(missing_agents: list, date: str):
+    """Send email alert for missing pointages"""
+    if not missing_agents:
+        return False
+        
+    subject = f"⚠️ Alerte Pointage MainTech-pro - {len(missing_agents)} agent(s) non pointé(s)"
+    
+    agents_list = "".join([
+        f"<li><strong>{a['prenom']} {a['nom']}</strong> ({a['email']})</li>"
+        for a in missing_agents
+    ])
+    
+    content = f"""
+    <html>
+    <body style="font-family: Arial, sans-serif; padding: 20px;">
+        <div style="max-width: 600px; margin: 0 auto; background: #f8fafc; padding: 30px; border-radius: 10px;">
+            <h2 style="color: #E11D48; margin-top: 0;">⚠️ Alerte Pointage</h2>
+            <p style="color: #334155;">Les agents suivants n'ont pas pointé le <strong>{date}</strong> :</p>
+            <ul style="background: white; padding: 20px 40px; border-radius: 8px; border-left: 4px solid #E11D48;">
+                {agents_list}
+            </ul>
+            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;">
+            <p style="color: #64748B; font-size: 12px;">
+                MainTech-pro - Gestion d'effectif Tecma Aries<br>
+                Ce message est envoyé automatiquement après 20h00 les jours de semaine (lundi-vendredi).
+            </p>
+        </div>
+    </body>
+    </html>
+    """
+    
+    return send_alert_email(subject, content)
+
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     try:
         token = credentials.credentials

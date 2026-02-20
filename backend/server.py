@@ -661,6 +661,83 @@ async def init_default_data():
 async def root():
     return {"message": "MainTech-pro API", "version": "1.0.0"}
 
+@api_router.post("/facture/calculate", response_model=FactureResponse)
+async def calculate_facture(
+    request: FactureRequest,
+    current_user: dict = Depends(get_admin_user)
+):
+    """Calculate invoice for a given month"""
+    month = request.month
+    taux_horaire = request.taux_horaire
+    majoration = request.majoration_samedi / 100  # Convert percentage to decimal
+    taux_horaire_samedi = taux_horaire * (1 + majoration)
+    
+    # Get all pointages for the month
+    start_date = f"{month}-01"
+    # Calculate end of month
+    year, mon = map(int, month.split("-"))
+    if mon == 12:
+        end_date = f"{year + 1}-01-01"
+    else:
+        end_date = f"{year}-{mon + 1:02d}-01"
+    
+    pointages = await db.pointages.find({
+        "date": {"$gte": start_date, "$lt": end_date}
+    }, {"_id": 0}).to_list(10000)
+    
+    # Calculate totals
+    heures_normales = 0.0
+    heures_samedi = 0.0
+    agent_details = {}
+    
+    for p in pointages:
+        heures = p.get('heures_travaillees', 0)
+        date_obj = datetime.strptime(p['date'], "%Y-%m-%d").date()
+        is_saturday = date_obj.weekday() == 5
+        
+        uid = p['user_id']
+        if uid not in agent_details:
+            agent_details[uid] = {
+                "user_id": uid,
+                "user_nom": p.get('user_nom', ''),
+                "user_prenom": p.get('user_prenom', ''),
+                "heures_normales": 0,
+                "heures_samedi": 0,
+                "montant": 0
+            }
+        
+        if is_saturday:
+            heures_samedi += heures
+            agent_details[uid]['heures_samedi'] += heures
+        else:
+            heures_normales += heures
+            agent_details[uid]['heures_normales'] += heures
+    
+    # Calculate amounts per agent
+    for uid in agent_details:
+        agent = agent_details[uid]
+        agent['montant'] = (agent['heures_normales'] * taux_horaire) + (agent['heures_samedi'] * taux_horaire_samedi)
+    
+    montant_heures_normales = heures_normales * taux_horaire
+    montant_heures_samedi = heures_samedi * taux_horaire_samedi
+    total_ht = montant_heures_normales + montant_heures_samedi
+    tva = total_ht * 0.20  # TVA 20%
+    total_ttc = total_ht + tva
+    
+    return FactureResponse(
+        month=month,
+        taux_horaire=taux_horaire,
+        taux_horaire_samedi=round(taux_horaire_samedi, 2),
+        heures_normales=round(heures_normales, 2),
+        heures_samedi=round(heures_samedi, 2),
+        montant_heures_normales=round(montant_heures_normales, 2),
+        montant_heures_samedi=round(montant_heures_samedi, 2),
+        total_ht=round(total_ht, 2),
+        tva=round(tva, 2),
+        total_ttc=round(total_ttc, 2),
+        details_par_agent=list(agent_details.values())
+    )
+
 # Include the router in the main app
 app.include_router(api_router)
 

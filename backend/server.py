@@ -94,14 +94,23 @@ class PointageUpdate(BaseModel):
     pause_minutes: Optional[int] = None
     reference_machine: Optional[str] = None
 
-class TarifConfig(BaseModel):
-    taux_horaire: float = 25.0
-    taux_horaire_samedi: float = 35.0
-
 class FactureRequest(BaseModel):
     month: str  # Format: YYYY-MM
+    taux_horaire: float = 37.72
+    majoration_samedi: float = 50.0  # Pourcentage de majoration
+
+class FactureResponse(BaseModel):
+    month: str
     taux_horaire: float
     taux_horaire_samedi: float
+    heures_normales: float
+    heures_samedi: float
+    montant_heures_normales: float
+    montant_heures_samedi: float
+    total_ht: float
+    tva: float
+    total_ttc: float
+    details_par_agent: list
 
 def calculate_hours_worked(heure_arrivee: str, heure_depart: str, pause_minutes: int = 0) -> float:
     """Calculate hours worked between arrival and departure times minus pause"""

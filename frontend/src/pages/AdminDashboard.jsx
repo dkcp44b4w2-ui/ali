@@ -223,6 +223,7 @@ export default function AdminDashboard() {
                         </div>
                         <div className="text-right flex-shrink-0">
                           <p className="text-sm font-semibold text-slate-900">{pointage.heures_travaillees}h</p>
+                          <p className="text-xs text-slate-500">{pointage.heure_arrivee} - {pointage.heure_depart}</p>
                           <span className="machine-badge">{pointage.reference_machine}</span>
                         </div>
                       </div>

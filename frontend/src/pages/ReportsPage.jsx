@@ -308,6 +308,8 @@ export default function ReportsPage() {
                         <TableRow className="bg-slate-50">
                           <TableHead className="uppercase text-xs tracking-wider">Date</TableHead>
                           <TableHead className="uppercase text-xs tracking-wider">Agent</TableHead>
+                          <TableHead className="uppercase text-xs tracking-wider text-center">Arrivée</TableHead>
+                          <TableHead className="uppercase text-xs tracking-wider text-center">Départ</TableHead>
                           <TableHead className="uppercase text-xs tracking-wider text-center">Heures</TableHead>
                           <TableHead className="uppercase text-xs tracking-wider">Machine</TableHead>
                         </TableRow>
@@ -320,6 +322,12 @@ export default function ReportsPage() {
                             </TableCell>
                             <TableCell>
                               {pointage.user_prenom} {pointage.user_nom}
+                            </TableCell>
+                            <TableCell className="text-center font-mono text-sm">
+                              {pointage.heure_arrivee}
+                            </TableCell>
+                            <TableCell className="text-center font-mono text-sm">
+                              {pointage.heure_depart}
                             </TableCell>
                             <TableCell className="text-center font-semibold text-blue-600">
                               {pointage.heures_travaillees}h

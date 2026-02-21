@@ -45,17 +45,14 @@ const SALARY_CONFIG = {
     deduction: 0,
     description: "SMIC + HS 25% + Samedi 50%"
   },
-  // Amine: SMIC - 270€
+  // Amine: 9.5€/h - 270€, pas de majoration
   "LAJDEL": {
-    type: "smic_moins",
-    tauxHoraire: 11.65,
-    heuresNormales: 151.67,
-    majorationHeuresSup: 25,
-    majorationSamedi: 50,
-    deduction: 270,
-    description: "SMIC - 270€ + HS 25% + Samedi 50%"
+    type: "taux_fixe_deduction",
+    tauxHoraire: 9.5,
+    deductionFixe: 270,
+    description: "9,50€/h - 270€"
   },
-  // Abdelillah: 9€/h - 15€/jour
+  // Abdelillah: 9€/h - 15€/jour, pas de majoration
   "MALLOUK": {
     type: "taux_fixe",
     tauxHoraire: 9,

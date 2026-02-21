@@ -28,9 +28,10 @@ import {
   ChevronLeft,
   ChevronRight,
   UserX,
-  Printer
+  Printer,
+  CalendarDays
 } from "lucide-react";
-import { format, parseISO, startOfWeek, endOfWeek, addWeeks, subWeeks, eachDayOfInterval, isSameDay } from "date-fns";
+import { format, parseISO, startOfWeek, endOfWeek, addWeeks, subWeeks, eachDayOfInterval, startOfMonth, endOfMonth } from "date-fns";
 import { fr } from "date-fns/locale";
 
 export default function FichesAgentsPage() {

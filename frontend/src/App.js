@@ -13,6 +13,7 @@ import EmployeesPage from "@/pages/EmployeesPage";
 import ReportsPage from "@/pages/ReportsPage";
 import FacturationPage from "@/pages/FacturationPage";
 import FichesAgentsPage from "@/pages/FichesAgentsPage";
+import SalairesPage from "@/pages/SalairesPage";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 export const API = `${BACKEND_URL}/api`;
@@ -172,6 +173,12 @@ const AppRouter = () => {
       <Route path="/admin/fiches" element={
         <ProtectedRoute requiredRole="admin">
           <FichesAgentsPage />
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/admin/salaires" element={
+        <ProtectedRoute requiredRole="admin">
+          <SalairesPage />
         </ProtectedRoute>
       } />
       

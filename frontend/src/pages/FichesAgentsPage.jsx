@@ -3,124 +3,63 @@ import { Layout } from "@/components/Layout";
 import { apiClient } from "@/App";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { 
-  User,
-  Clock, 
+  ChevronLeft, 
+  ChevronRight, 
   Loader2,
   Calendar,
-  Wrench,
-  FileText,
-  ChevronLeft,
-  ChevronRight,
-  UserX,
   Printer,
-  CalendarDays
+  UserX
 } from "lucide-react";
-import { format, startOfWeek, endOfWeek, addWeeks, subWeeks, eachDayOfInterval, startOfMonth, endOfMonth } from "date-fns";
+import { format, startOfWeek, endOfWeek, addWeeks, subWeeks, eachDayOfInterval } from "date-fns";
 import { fr } from "date-fns/locale";
 
 export default function FichesAgentsPage() {
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState([]);
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [pointages, setPointages] = useState([]);
-  const [monthlyPointages, setMonthlyPointages] = useState([]);
+  const [allPointages, setAllPointages] = useState([]);
   const [currentWeekStart, setCurrentWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    fetchData();
+  }, [currentWeekStart]);
 
-  useEffect(() => {
-    if (selectedUser) {
-      fetchPointages();
-      fetchMonthlyPointages();
-    }
-  }, [selectedUser, currentWeekStart]);
-
-  const fetchUsers = async () => {
+  const fetchData = async () => {
+    setLoading(true);
     try {
-      const response = await apiClient.get("/users");
-      const agents = response.data.filter(u => u.role === "agent");
-      setUsers(agents);
-      if (agents.length > 0) {
-        setSelectedUser(agents[0].id);
-      }
+      const weekEnd = endOfWeek(currentWeekStart, { weekStartsOn: 1 });
+      const [usersRes, pointagesRes] = await Promise.all([
+        apiClient.get("/users"),
+        apiClient.get(`/pointages?start_date=${format(currentWeekStart, 'yyyy-MM-dd')}&end_date=${format(weekEnd, 'yyyy-MM-dd')}`)
+      ]);
+      setUsers(usersRes.data.filter(u => u.role === "agent"));
+      setAllPointages(pointagesRes.data);
     } catch (error) {
-      console.error("Error fetching users:", error);
+      console.error("Error:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchPointages = async () => {
-    if (!selectedUser) return;
-    try {
-      const weekEnd = endOfWeek(currentWeekStart, { weekStartsOn: 1 });
-      const response = await apiClient.get(`/pointages?user_id=${selectedUser}&start_date=${format(currentWeekStart, 'yyyy-MM-dd')}&end_date=${format(weekEnd, 'yyyy-MM-dd')}`);
-      setPointages(response.data);
-    } catch (error) {
-      console.error("Error fetching pointages:", error);
-    }
-  };
-
-  const fetchMonthlyPointages = async () => {
-    if (!selectedUser) return;
-    try {
-      const monthStart = startOfMonth(currentWeekStart);
-      const monthEnd = endOfMonth(currentWeekStart);
-      const response = await apiClient.get(`/pointages?user_id=${selectedUser}&start_date=${format(monthStart, 'yyyy-MM-dd')}&end_date=${format(monthEnd, 'yyyy-MM-dd')}`);
-      setMonthlyPointages(response.data);
-    } catch (error) {
-      console.error("Error fetching monthly pointages:", error);
-    }
-  };
-
-  const goToPreviousWeek = () => setCurrentWeekStart(subWeeks(currentWeekStart, 1));
-  const goToNextWeek = () => setCurrentWeekStart(addWeeks(currentWeekStart, 1));
-  const goToCurrentWeek = () => setCurrentWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }));
-
-  const selectedUserData = users.find(u => u.id === selectedUser);
   const weekEnd = endOfWeek(currentWeekStart, { weekStartsOn: 1 });
   const weekDays = eachDayOfInterval({ start: currentWeekStart, end: weekEnd });
 
-  const getPointageForDay = (day) => {
+  const getPointage = (userId, day) => {
     const dayStr = format(day, 'yyyy-MM-dd');
-    return pointages.find(p => p.date === dayStr);
+    return allPointages.find(p => p.user_id === userId && p.date === dayStr);
   };
 
-  // Weekly totals
-  const weeklyTotals = {
-    heures: pointages.reduce((sum, p) => sum + (p.heures_travaillees || 0), 0),
-    jours: pointages.filter(p => !p.is_absent).length,
-    absences: pointages.filter(p => p.is_absent).length,
-    machines: [...new Set(pointages.filter(p => p.reference_machine && p.reference_machine !== 'ABSENT').map(p => p.reference_machine))]
+  const getUserWeekTotal = (userId) => {
+    return allPointages
+      .filter(p => p.user_id === userId && !p.is_absent)
+      .reduce((sum, p) => sum + (p.heures_travaillees || 0), 0);
   };
 
-  // Monthly totals
-  const monthlyTotals = {
-    heures: monthlyPointages.reduce((sum, p) => sum + (p.heures_travaillees || 0), 0),
-    jours: monthlyPointages.filter(p => !p.is_absent).length,
-    absences: monthlyPointages.filter(p => p.is_absent).length,
-    heuresSamedi: monthlyPointages.filter(p => {
-      const d = new Date(p.date);
-      return d.getDay() === 6 && !p.is_absent;
-    }).reduce((sum, p) => sum + (p.heures_travaillees || 0), 0)
+  const getDayTotal = (day) => {
+    const dayStr = format(day, 'yyyy-MM-dd');
+    return allPointages
+      .filter(p => p.date === dayStr && !p.is_absent)
+      .reduce((sum, p) => sum + (p.heures_travaillees || 0), 0);
   };
 
   const handlePrint = () => window.print();
@@ -129,7 +68,7 @@ export default function FichesAgentsPage() {
     return (
       <Layout>
         <div className="flex items-center justify-center h-64">
-          <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+          <Loader2 className="w-8 h-8 animate-spin text-red-600" />
         </div>
       </Layout>
     );
@@ -137,26 +76,23 @@ export default function FichesAgentsPage() {
 
   return (
     <Layout>
-      <div className="space-y-6 animate-fade-in print:space-y-4" data-testid="fiches-agents-page">
+      <div className="space-y-6 print:space-y-4">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 print:hidden">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Fiches Agents</h1>
-            <p className="text-slate-500 mt-1">Pointages détaillés par agent</p>
+            <h1 className="text-2xl font-bold text-slate-900">Planning Hebdomadaire</h1>
+            <p className="text-slate-500">Vue d'ensemble des pointages de l'équipe</p>
           </div>
-          <div className="flex items-center gap-3">
-            <Select value={selectedUser || ""} onValueChange={setSelectedUser}>
-              <SelectTrigger className="w-56" data-testid="agent-select">
-                <SelectValue placeholder="Sélectionner un agent" />
-              </SelectTrigger>
-              <SelectContent>
-                {users.map((user) => (
-                  <SelectItem key={user.id} value={user.id}>
-                    {user.prenom} {user.nom}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" onClick={() => setCurrentWeekStart(subWeeks(currentWeekStart, 1))}>
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+            <Button variant="outline" onClick={() => setCurrentWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }))}>
+              Cette semaine
+            </Button>
+            <Button variant="outline" size="icon" onClick={() => setCurrentWeekStart(addWeeks(currentWeekStart, 1))}>
+              <ChevronRight className="w-4 h-4" />
+            </Button>
             <Button variant="outline" onClick={handlePrint}>
               <Printer className="w-4 h-4 mr-2" />
               Imprimer
@@ -164,258 +100,174 @@ export default function FichesAgentsPage() {
           </div>
         </div>
 
-        {/* Print Header with Logo */}
-        <div className="hidden print:block mb-6">
-          <div className="flex items-center justify-between border-b-2 border-slate-900 pb-4">
-            <img src="/logo-maintech.png" alt="MainTech-pro" className="h-16" />
-            <div className="text-right">
-              <h1 className="text-xl font-bold">Fiche de Pointage</h1>
-              <p className="text-sm text-slate-600">Tecma Aries</p>
-            </div>
+        {/* Print Header */}
+        <div className="hidden print:flex items-center justify-between border-b-2 border-slate-900 pb-4 mb-4">
+          <img src="/logo-maintech.png" alt="MainTech-pro" className="h-16" />
+          <div className="text-right">
+            <h1 className="text-xl font-bold">Planning Hebdomadaire</h1>
+            <p className="text-sm">Semaine du {format(currentWeekStart, "d MMMM", { locale: fr })} au {format(weekEnd, "d MMMM yyyy", { locale: fr })}</p>
           </div>
         </div>
 
-        {selectedUserData && (
-          <>
-            {/* Agent Info + Week Navigation */}
-            <Card>
-              <CardHeader className="pb-4">
-                <div className="flex items-center justify-between flex-wrap gap-4">
-                  <CardTitle className="flex items-center gap-3">
-                    <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
-                      <User className="w-6 h-6 text-red-600" />
-                    </div>
-                    <div>
-                      <p className="text-xl">{selectedUserData.prenom} {selectedUserData.nom}</p>
-                      <p className="text-sm font-normal text-slate-500">{selectedUserData.email}</p>
-                    </div>
-                  </CardTitle>
-                  <div className="flex items-center gap-2 print:hidden">
-                    <Button variant="outline" size="icon" onClick={goToPreviousWeek}>
-                      <ChevronLeft className="w-4 h-4" />
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={goToCurrentWeek}>Aujourd'hui</Button>
-                    <Button variant="outline" size="icon" onClick={goToNextWeek}>
-                      <ChevronRight className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="bg-slate-50 rounded-lg p-4">
-                  <p className="text-sm text-slate-600">Semaine du</p>
-                  <p className="text-lg font-semibold capitalize">
-                    {format(currentWeekStart, "d MMMM", { locale: fr })} au {format(weekEnd, "d MMMM yyyy", { locale: fr })}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Monthly Summary - NEW */}
-            <Card className="border-l-4 border-l-red-500">
-              <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <CalendarDays className="w-5 h-5 text-red-600" />
-                  Total du mois ({format(currentWeekStart, "MMMM yyyy", { locale: fr })})
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="bg-red-50 rounded-lg p-4 text-center">
-                    <p className="text-3xl font-bold text-red-600">{monthlyTotals.heures.toFixed(1)}h</p>
-                    <p className="text-sm text-slate-600">Heures totales</p>
-                  </div>
-                  <div className="bg-orange-50 rounded-lg p-4 text-center">
-                    <p className="text-3xl font-bold text-orange-600">{monthlyTotals.heuresSamedi.toFixed(1)}h</p>
-                    <p className="text-sm text-slate-600">Heures samedi</p>
-                  </div>
-                  <div className="bg-emerald-50 rounded-lg p-4 text-center">
-                    <p className="text-3xl font-bold text-emerald-600">{monthlyTotals.jours}</p>
-                    <p className="text-sm text-slate-600">Jours travaillés</p>
-                  </div>
-                  <div className="bg-slate-100 rounded-lg p-4 text-center">
-                    <p className="text-3xl font-bold text-slate-600">{monthlyTotals.absences}</p>
-                    <p className="text-sm text-slate-600">Absences</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Weekly Summary */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Card>
-                <CardContent className="pt-4 pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                      <Clock className="w-5 h-5 text-blue-600" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-500">Heures semaine</p>
-                      <p className="text-xl font-bold text-blue-600">{weeklyTotals.heures.toFixed(1)}h</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="pt-4 pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center">
-                      <Calendar className="w-5 h-5 text-emerald-600" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-500">Jours</p>
-                      <p className="text-xl font-bold text-emerald-600">{weeklyTotals.jours}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="pt-4 pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
-                      <UserX className="w-5 h-5 text-red-600" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-500">Absences</p>
-                      <p className="text-xl font-bold text-red-600">{weeklyTotals.absences}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="pt-4 pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
-                      <Wrench className="w-5 h-5 text-amber-600" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-500">Machines</p>
-                      <p className="text-xl font-bold text-amber-600">{weeklyTotals.machines.length}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+        {/* Week Info */}
+        <Card className="print:hidden">
+          <CardContent className="py-4">
+            <div className="flex items-center gap-3">
+              <Calendar className="w-5 h-5 text-red-600" />
+              <span className="font-semibold capitalize">
+                Semaine du {format(currentWeekStart, "d MMMM", { locale: fr })} au {format(weekEnd, "d MMMM yyyy", { locale: fr })}
+              </span>
             </div>
+          </CardContent>
+        </Card>
 
-            {/* Daily Details Table */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-slate-500" />
-                  Détail par jour
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-slate-50">
-                        <TableHead className="font-bold">Jour</TableHead>
-                        <TableHead className="font-bold">Date</TableHead>
-                        <TableHead className="text-center font-bold">Arrivée</TableHead>
-                        <TableHead className="text-center font-bold">Départ</TableHead>
-                        <TableHead className="text-center font-bold">Pause</TableHead>
-                        <TableHead className="text-center font-bold">Heures</TableHead>
-                        <TableHead className="font-bold">Machine</TableHead>
-                        <TableHead className="text-center font-bold">Statut</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {weekDays.map((day) => {
-                        const pointage = getPointageForDay(day);
-                        const isWeekend = day.getDay() === 0 || day.getDay() === 6;
-                        const isSaturday = day.getDay() === 6;
-                        
-                        return (
-                          <TableRow 
-                            key={day.toISOString()} 
-                            className={`
-                              ${pointage?.is_absent ? 'bg-red-50' : ''}
-                              ${isSaturday && pointage && !pointage.is_absent ? 'bg-orange-50' : ''}
-                            `}
-                          >
-                            <TableCell className="font-medium capitalize">
-                              {format(day, "EEEE", { locale: fr })}
-                            </TableCell>
-                            <TableCell className="font-mono text-sm">
-                              {format(day, "dd/MM/yyyy")}
-                            </TableCell>
-                            <TableCell className="text-center font-mono">
-                              {pointage && !pointage.is_absent ? pointage.heure_arrivee : "-"}
-                            </TableCell>
-                            <TableCell className="text-center font-mono">
-                              {pointage && !pointage.is_absent ? pointage.heure_depart : "-"}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              {pointage && !pointage.is_absent && pointage.pause_minutes > 0 
-                                ? `${pointage.pause_minutes}min` : "-"}
-                            </TableCell>
-                            <TableCell className={`text-center font-bold ${isSaturday && pointage ? 'text-orange-600' : 'text-blue-600'}`}>
-                              {pointage && !pointage.is_absent ? `${pointage.heures_travaillees}h` : "-"}
-                            </TableCell>
-                            <TableCell>
-                              {pointage && !pointage.is_absent && pointage.reference_machine ? (
-                                <span className="machine-badge">{pointage.reference_machine}</span>
-                              ) : "-"}
-                            </TableCell>
-                            <TableCell className="text-center">
+        {/* Main Grid Table */}
+        <Card className="overflow-hidden">
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-slate-800 text-white">
+                    <th className="border border-slate-600 p-3 text-left font-bold min-w-[150px]">
+                      AGENT
+                    </th>
+                    {weekDays.map((day) => {
+                      const isWeekend = day.getDay() === 0 || day.getDay() === 6;
+                      const isSaturday = day.getDay() === 6;
+                      return (
+                        <th 
+                          key={day.toISOString()} 
+                          className={`border border-slate-600 p-2 text-center min-w-[120px] ${
+                            isSaturday ? 'bg-orange-600' : isWeekend ? 'bg-slate-600' : ''
+                          }`}
+                        >
+                          <div className="font-bold capitalize">{format(day, "EEE", { locale: fr })}</div>
+                          <div className="text-sm opacity-80">{format(day, "dd/MM")}</div>
+                        </th>
+                      );
+                    })}
+                    <th className="border border-slate-600 p-3 text-center font-bold bg-red-600 min-w-[100px]">
+                      TOTAL
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((user, idx) => {
+                    const weekTotal = getUserWeekTotal(user.id);
+                    return (
+                      <tr key={user.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
+                        <td className="border border-slate-300 p-3">
+                          <div className="font-bold text-slate-900">{user.prenom}</div>
+                          <div className="text-sm text-slate-500">{user.nom}</div>
+                        </td>
+                        {weekDays.map((day) => {
+                          const pointage = getPointage(user.id, day);
+                          const isWeekend = day.getDay() === 0 || day.getDay() === 6;
+                          const isSaturday = day.getDay() === 6;
+                          
+                          return (
+                            <td 
+                              key={day.toISOString()} 
+                              className={`border border-slate-300 p-2 text-center ${
+                                pointage?.is_absent ? 'bg-red-100' :
+                                isSaturday && pointage ? 'bg-orange-50' :
+                                isWeekend ? 'bg-slate-100' : ''
+                              }`}
+                            >
                               {pointage ? (
                                 pointage.is_absent ? (
-                                  <span className="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700">Absent</span>
+                                  <div className="flex flex-col items-center">
+                                    <UserX className="w-5 h-5 text-red-500" />
+                                    <span className="text-xs text-red-600 font-medium">Absent</span>
+                                  </div>
                                 ) : (
-                                  <span className="px-2 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">Présent</span>
+                                  <div className="space-y-1">
+                                    <div className={`text-lg font-bold ${isSaturday ? 'text-orange-600' : 'text-blue-600'}`}>
+                                      {pointage.heures_travaillees}h
+                                    </div>
+                                    <div className="text-xs text-slate-500">
+                                      {pointage.heure_arrivee}-{pointage.heure_depart}
+                                    </div>
+                                    {pointage.reference_machine && (
+                                      <div className="inline-block bg-slate-200 text-slate-700 text-xs px-2 py-0.5 rounded font-mono">
+                                        {pointage.reference_machine}
+                                      </div>
+                                    )}
+                                  </div>
                                 )
                               ) : (
-                                <span className="px-2 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-500">
-                                  {isWeekend ? "Week-end" : "Non pointé"}
-                                </span>
+                                <span className="text-slate-300">-</span>
                               )}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                      <TableRow className="bg-slate-100 font-bold">
-                        <TableCell colSpan={5} className="text-right">TOTAL SEMAINE</TableCell>
-                        <TableCell className="text-center text-blue-600 text-lg">{weeklyTotals.heures.toFixed(1)}h</TableCell>
-                        <TableCell colSpan={2}>
-                          <div className="flex flex-wrap gap-1">
-                            {weeklyTotals.machines.map(m => (
-                              <span key={m} className="machine-badge text-xs">{m}</span>
-                            ))}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    </TableBody>
-                  </Table>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Signature for Print */}
-            <div className="hidden print:block mt-8 pt-8 border-t-2 border-slate-300">
-              <div className="grid grid-cols-2 gap-8">
-                <div>
-                  <p className="font-semibold mb-12">Signature de l'agent :</p>
-                  <div className="border-b border-slate-400 w-48"></div>
-                </div>
-                <div>
-                  <p className="font-semibold mb-12">Signature du responsable :</p>
-                  <div className="border-b border-slate-400 w-48"></div>
-                </div>
-              </div>
+                            </td>
+                          );
+                        })}
+                        <td className="border border-slate-300 p-3 text-center bg-red-50">
+                          <div className="text-xl font-bold text-red-600">{weekTotal.toFixed(1)}h</div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {/* Total Row */}
+                  <tr className="bg-slate-800 text-white font-bold">
+                    <td className="border border-slate-600 p-3">TOTAL ÉQUIPE</td>
+                    {weekDays.map((day) => {
+                      const dayTotal = getDayTotal(day);
+                      return (
+                        <td key={day.toISOString()} className="border border-slate-600 p-3 text-center">
+                          <div className="text-lg">{dayTotal.toFixed(1)}h</div>
+                        </td>
+                      );
+                    })}
+                    <td className="border border-slate-600 p-3 text-center bg-red-600">
+                      <div className="text-xl">
+                        {allPointages.filter(p => !p.is_absent).reduce((sum, p) => sum + (p.heures_travaillees || 0), 0).toFixed(1)}h
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-          </>
-        )}
+          </CardContent>
+        </Card>
 
-        {!selectedUser && (
-          <Card>
-            <CardContent className="py-12 text-center text-slate-500">
-              <User className="w-16 h-16 mx-auto mb-4 text-slate-300" />
-              <p className="text-lg font-medium">Sélectionnez un agent</p>
-            </CardContent>
-          </Card>
-        )}
+        {/* Legend */}
+        <div className="flex flex-wrap gap-4 text-sm print:hidden">
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-orange-50 border border-orange-300 rounded"></div>
+            <span>Samedi (majoré)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-red-100 border border-red-300 rounded"></div>
+            <span>Absent</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-slate-200 border border-slate-300 rounded"></div>
+            <span>Référence machine</span>
+          </div>
+        </div>
+
+        {/* Signature for Print */}
+        <div className="hidden print:block mt-8 pt-4 border-t border-slate-300">
+          <div className="grid grid-cols-2 gap-8">
+            <div>
+              <p className="font-semibold mb-8">Visa Direction :</p>
+              <div className="border-b border-slate-400 w-48"></div>
+            </div>
+            <div className="text-right">
+              <p className="text-sm text-slate-500">
+                Édité le {format(new Date(), "dd/MM/yyyy 'à' HH:mm", { locale: fr })}
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
+
+      <style>{`
+        @media print {
+          @page { size: landscape; margin: 1cm; }
+          body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+        }
+      `}</style>
     </Layout>
   );
 }

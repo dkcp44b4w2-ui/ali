@@ -9,7 +9,8 @@ import {
   Loader2,
   Calendar,
   Printer,
-  UserX
+  UserX,
+  Wrench
 } from "lucide-react";
 import { format, startOfWeek, endOfWeek, addWeeks, subWeeks, eachDayOfInterval } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -62,6 +63,31 @@ export default function FichesAgentsPage() {
       .reduce((sum, p) => sum + (p.heures_travaillees || 0), 0);
   };
 
+  // Get hours per machine per user
+  const getUserMachineHours = (userId) => {
+    const userPointages = allPointages.filter(p => p.user_id === userId && !p.is_absent && p.reference_machine);
+    const machineHours = {};
+    userPointages.forEach(p => {
+      if (!machineHours[p.reference_machine]) {
+        machineHours[p.reference_machine] = { heures: 0, jours: 0 };
+      }
+      machineHours[p.reference_machine].heures += p.heures_travaillees || 0;
+      machineHours[p.reference_machine].jours += 1;
+    });
+    return machineHours;
+  };
+
+  // Get all machines used this week
+  const getAllMachines = () => {
+    const machines = new Set();
+    allPointages.forEach(p => {
+      if (p.reference_machine && p.reference_machine !== 'ABSENT') {
+        machines.add(p.reference_machine);
+      }
+    });
+    return Array.from(machines).sort();
+  };
+
   const handlePrint = () => window.print();
 
   if (loading) {
@@ -73,6 +99,8 @@ export default function FichesAgentsPage() {
       </Layout>
     );
   }
+
+  const allMachines = getAllMachines();
 
   return (
     <Layout>
@@ -110,7 +138,7 @@ export default function FichesAgentsPage() {
         </div>
 
         {/* Week Info */}
-        <Card className="print:hidden">
+        <Card className="print:border-2 print:border-slate-400">
           <CardContent className="py-4">
             <div className="flex items-center gap-3">
               <Calendar className="w-5 h-5 text-red-600" />
@@ -123,21 +151,22 @@ export default function FichesAgentsPage() {
 
         {/* Main Grid Table */}
         <Card className="overflow-hidden">
+          <CardHeader className="bg-slate-100 py-3">
+            <CardTitle className="text-lg">Pointages par jour</CardTitle>
+          </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="bg-slate-800 text-white">
-                    <th className="border border-slate-600 p-3 text-left font-bold min-w-[150px]">
-                      AGENT
-                    </th>
+                    <th className="border border-slate-600 p-3 text-left font-bold min-w-[150px]">AGENT</th>
                     {weekDays.map((day) => {
                       const isWeekend = day.getDay() === 0 || day.getDay() === 6;
                       const isSaturday = day.getDay() === 6;
                       return (
                         <th 
                           key={day.toISOString()} 
-                          className={`border border-slate-600 p-2 text-center min-w-[120px] ${
+                          className={`border border-slate-600 p-2 text-center min-w-[110px] ${
                             isSaturday ? 'bg-orange-600' : isWeekend ? 'bg-slate-600' : ''
                           }`}
                         >
@@ -146,9 +175,7 @@ export default function FichesAgentsPage() {
                         </th>
                       );
                     })}
-                    <th className="border border-slate-600 p-3 text-center font-bold bg-red-600 min-w-[100px]">
-                      TOTAL
-                    </th>
+                    <th className="border border-slate-600 p-3 text-center font-bold bg-red-600 min-w-[90px]">TOTAL</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -177,8 +204,8 @@ export default function FichesAgentsPage() {
                               {pointage ? (
                                 pointage.is_absent ? (
                                   <div className="flex flex-col items-center">
-                                    <UserX className="w-5 h-5 text-red-500" />
-                                    <span className="text-xs text-red-600 font-medium">Absent</span>
+                                    <UserX className="w-4 h-4 text-red-500" />
+                                    <span className="text-xs text-red-600">Absent</span>
                                   </div>
                                 ) : (
                                   <div className="space-y-1">
@@ -189,7 +216,7 @@ export default function FichesAgentsPage() {
                                       {pointage.heure_arrivee}-{pointage.heure_depart}
                                     </div>
                                     {pointage.reference_machine && (
-                                      <div className="inline-block bg-slate-200 text-slate-700 text-xs px-2 py-0.5 rounded font-mono">
+                                      <div className="inline-block bg-slate-200 text-slate-700 text-xs px-1.5 py-0.5 rounded font-mono">
                                         {pointage.reference_machine}
                                       </div>
                                     )}
@@ -210,18 +237,89 @@ export default function FichesAgentsPage() {
                   {/* Total Row */}
                   <tr className="bg-slate-800 text-white font-bold">
                     <td className="border border-slate-600 p-3">TOTAL ÉQUIPE</td>
-                    {weekDays.map((day) => {
-                      const dayTotal = getDayTotal(day);
+                    {weekDays.map((day) => (
+                      <td key={day.toISOString()} className="border border-slate-600 p-3 text-center">
+                        {getDayTotal(day).toFixed(1)}h
+                      </td>
+                    ))}
+                    <td className="border border-slate-600 p-3 text-center bg-red-600 text-xl">
+                      {allPointages.filter(p => !p.is_absent).reduce((sum, p) => sum + (p.heures_travaillees || 0), 0).toFixed(1)}h
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Hours per Machine per Agent */}
+        <Card className="overflow-hidden">
+          <CardHeader className="bg-amber-100 py-3 border-b">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Wrench className="w-5 h-5 text-amber-600" />
+              Heures par Machine par Agent (Semaine)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-amber-600 text-white">
+                    <th className="border border-amber-700 p-3 text-left font-bold min-w-[150px]">AGENT</th>
+                    {allMachines.map(machine => (
+                      <th key={machine} className="border border-amber-700 p-3 text-center font-mono min-w-[100px]">
+                        {machine}
+                      </th>
+                    ))}
+                    <th className="border border-amber-700 p-3 text-center font-bold bg-amber-700 min-w-[90px]">TOTAL</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((user, idx) => {
+                    const machineHours = getUserMachineHours(user.id);
+                    const totalHeures = Object.values(machineHours).reduce((sum, m) => sum + m.heures, 0);
+                    
+                    return (
+                      <tr key={user.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-amber-50'}>
+                        <td className="border border-slate-300 p-3">
+                          <div className="font-bold text-slate-900">{user.prenom} {user.nom}</div>
+                        </td>
+                        {allMachines.map(machine => {
+                          const data = machineHours[machine];
+                          return (
+                            <td key={machine} className="border border-slate-300 p-3 text-center">
+                              {data ? (
+                                <div>
+                                  <div className="text-lg font-bold text-amber-600">{data.heures.toFixed(1)}h</div>
+                                  <div className="text-xs text-slate-500">{data.jours} jour(s)</div>
+                                </div>
+                              ) : (
+                                <span className="text-slate-300">-</span>
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td className="border border-slate-300 p-3 text-center bg-amber-100">
+                          <div className="text-xl font-bold text-amber-700">{totalHeures.toFixed(1)}h</div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {/* Machine Total Row */}
+                  <tr className="bg-amber-600 text-white font-bold">
+                    <td className="border border-amber-700 p-3">TOTAL PAR MACHINE</td>
+                    {allMachines.map(machine => {
+                      const total = allPointages
+                        .filter(p => p.reference_machine === machine && !p.is_absent)
+                        .reduce((sum, p) => sum + (p.heures_travaillees || 0), 0);
                       return (
-                        <td key={day.toISOString()} className="border border-slate-600 p-3 text-center">
-                          <div className="text-lg">{dayTotal.toFixed(1)}h</div>
+                        <td key={machine} className="border border-amber-700 p-3 text-center">
+                          {total.toFixed(1)}h
                         </td>
                       );
                     })}
-                    <td className="border border-slate-600 p-3 text-center bg-red-600">
-                      <div className="text-xl">
-                        {allPointages.filter(p => !p.is_absent).reduce((sum, p) => sum + (p.heures_travaillees || 0), 0).toFixed(1)}h
-                      </div>
+                    <td className="border border-amber-700 p-3 text-center bg-amber-700 text-xl">
+                      {allPointages.filter(p => !p.is_absent).reduce((sum, p) => sum + (p.heures_travaillees || 0), 0).toFixed(1)}h
                     </td>
                   </tr>
                 </tbody>
@@ -241,30 +339,23 @@ export default function FichesAgentsPage() {
             <span>Absent</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-slate-200 border border-slate-300 rounded"></div>
-            <span>Référence machine</span>
+            <div className="w-4 h-4 bg-amber-100 border border-amber-300 rounded"></div>
+            <span>Heures par machine</span>
           </div>
         </div>
 
-        {/* Signature for Print */}
+        {/* Print Footer */}
         <div className="hidden print:block mt-8 pt-4 border-t border-slate-300">
-          <div className="grid grid-cols-2 gap-8">
-            <div>
-              <p className="font-semibold mb-8">Visa Direction :</p>
-              <div className="border-b border-slate-400 w-48"></div>
-            </div>
-            <div className="text-right">
-              <p className="text-sm text-slate-500">
-                Édité le {format(new Date(), "dd/MM/yyyy 'à' HH:mm", { locale: fr })}
-              </p>
-            </div>
+          <div className="flex justify-between">
+            <p className="font-semibold">Visa Direction : _________________</p>
+            <p className="text-sm text-slate-500">Édité le {format(new Date(), "dd/MM/yyyy 'à' HH:mm", { locale: fr })}</p>
           </div>
         </div>
       </div>
 
       <style>{`
         @media print {
-          @page { size: landscape; margin: 1cm; }
+          @page { size: landscape; margin: 0.5cm; }
           body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
         }
       `}</style>

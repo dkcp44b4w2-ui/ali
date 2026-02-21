@@ -63,9 +63,12 @@ export default function FichesAgentsPage() {
       .reduce((sum, p) => sum + (p.heures_travaillees || 0), 0);
   };
 
-  // Get hours per machine per user
+  // Get hours per machine per user (excluding Saturday)
   const getUserMachineHours = (userId) => {
-    const userPointages = allPointages.filter(p => p.user_id === userId && !p.is_absent && p.reference_machine);
+    const userPointages = allPointages.filter(p => {
+      const day = new Date(p.date).getDay();
+      return p.user_id === userId && !p.is_absent && p.reference_machine && day !== 6; // Exclude Saturday
+    });
     const machineHours = {};
     userPointages.forEach(p => {
       if (!machineHours[p.reference_machine]) {
@@ -77,15 +80,26 @@ export default function FichesAgentsPage() {
     return machineHours;
   };
 
-  // Get all machines used this week
+  // Get all machines used this week (excluding Saturday)
   const getAllMachines = () => {
     const machines = new Set();
     allPointages.forEach(p => {
-      if (p.reference_machine && p.reference_machine !== 'ABSENT') {
+      const day = new Date(p.date).getDay();
+      if (p.reference_machine && p.reference_machine !== 'ABSENT' && day !== 6) {
         machines.add(p.reference_machine);
       }
     });
     return Array.from(machines).sort();
+  };
+
+  // Get total hours per machine (excluding Saturday)
+  const getMachineTotalHours = (machine) => {
+    return allPointages
+      .filter(p => {
+        const day = new Date(p.date).getDay();
+        return p.reference_machine === machine && !p.is_absent && day !== 6;
+      })
+      .reduce((sum, p) => sum + (p.heures_travaillees || 0), 0);
   };
 
   const handlePrint = () => window.print();

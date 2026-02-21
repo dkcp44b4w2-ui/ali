@@ -26,6 +26,7 @@ import {
 const adminNavItems = [
   { path: "/admin", label: "Tableau de bord", icon: LayoutDashboard },
   { path: "/admin/employees", label: "Employés", icon: Users },
+  { path: "/admin/fiches", label: "Fiches Agents", icon: FileText },
   { path: "/admin/reports", label: "Rapports", icon: FileText },
   { path: "/admin/facturation", label: "Facturation", icon: Calculator },
 ];

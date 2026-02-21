@@ -35,15 +35,17 @@ import { fr } from "date-fns/locale";
 
 // Configuration des salaires par agent
 const SALARY_CONFIG = {
-  // Omar: SMIC + heures sup 25% + samedi 50%
+  // Omar: 12,04€/h + HS 25% + Samedi 50% + 15€ trajet/jour + 7€ panier/jour - 35€ mutuelle
   "OUABDELMOUMEN": {
-    type: "smic",
-    tauxHoraire: 11.65, // SMIC horaire brut 2024
-    heuresNormales: 151.67, // heures mensuelles normales
+    type: "complet",
+    tauxHoraire: 12.04,
+    heuresParSemaine: 35,
     majorationHeuresSup: 25,
     majorationSamedi: 50,
-    deduction: 0,
-    description: "SMIC + HS 25% + Samedi 50%"
+    trajetParJour: 15,
+    panierParJour: 7,
+    mutuelle: 35,
+    description: "12,04€/h + HS 25% + Sam 50% + Trajet + Panier - Mutuelle"
   },
   // Amine: 9.5€/h - 270€, pas de majoration
   "LAJDEL": {
@@ -119,35 +121,56 @@ export default function SalairesPage() {
   };
 
   const calculateSalary = (user) => {
-    const data = monthlyData[user.id] || { heuresNormales: 0, heuresSamedi: 0, joursTravailes: 0, totalHeures: 0 };
+    const data = monthlyData[user.id] || { heuresNormales: 0, heuresSamedi: 0, joursTravailes: 0, totalHeures: 0, semaines: [] };
     const config = SALARY_CONFIG[user.nom] || SALARY_CONFIG["OUABDELMOUMEN"];
     
     let salaireBrut = 0;
     let details = [];
     
-    if (config.type === "smic") {
-      // Omar: SMIC + majorations
-      const tauxBase = smicHoraire;
-      const heuresBase = Math.min(data.heuresNormales, config.heuresNormales);
-      const heuresSup = Math.max(0, data.heuresNormales - config.heuresNormales);
+    if (config.type === "complet") {
+      // Omar: calcul complet avec HS par semaine
+      const tauxBase = config.tauxHoraire;
       
-      const montantBase = heuresBase * tauxBase;
-      details.push({ label: `Heures normales (${heuresBase.toFixed(1)}h × ${tauxBase}€)`, montant: montantBase });
+      // Calcul heures normales vs supplémentaires
+      // Pour simplifier: on considère 35h/semaine = 151.67h/mois
+      const heuresNormalesMensuel = 151.67;
+      const heuresNormales = Math.min(data.heuresNormales, heuresNormalesMensuel);
+      const heuresSup = Math.max(0, data.heuresNormales - heuresNormalesMensuel);
+      
+      // Heures normales
+      const montantBase = heuresNormales * tauxBase;
+      details.push({ label: `Heures normales (${heuresNormales.toFixed(1)}h × ${tauxBase}€)`, montant: montantBase });
       salaireBrut += montantBase;
       
+      // Heures supplémentaires +25%
       if (heuresSup > 0) {
-        const tauxSup = tauxBase * (1 + config.majorationHeuresSup / 100);
+        const tauxSup = tauxBase * 1.25;
         const montantSup = heuresSup * tauxSup;
-        details.push({ label: `Heures sup +${config.majorationHeuresSup}% (${heuresSup.toFixed(1)}h × ${tauxSup.toFixed(2)}€)`, montant: montantSup });
+        details.push({ label: `Heures sup +25% (${heuresSup.toFixed(1)}h × ${tauxSup.toFixed(2)}€)`, montant: montantSup });
         salaireBrut += montantSup;
       }
       
+      // Heures samedi +50%
       if (data.heuresSamedi > 0) {
-        const tauxSamedi = tauxBase * (1 + config.majorationSamedi / 100);
+        const tauxSamedi = tauxBase * 1.5;
         const montantSamedi = data.heuresSamedi * tauxSamedi;
-        details.push({ label: `Samedi +${config.majorationSamedi}% (${data.heuresSamedi.toFixed(1)}h × ${tauxSamedi.toFixed(2)}€)`, montant: montantSamedi, highlight: true });
+        details.push({ label: `Samedi +50% (${data.heuresSamedi.toFixed(1)}h × ${tauxSamedi.toFixed(2)}€)`, montant: montantSamedi, highlight: true });
         salaireBrut += montantSamedi;
       }
+      
+      // Indemnité trajet +15€/jour
+      const montantTrajet = data.joursTravailes * config.trajetParJour;
+      details.push({ label: `Trajet (${data.joursTravailes} jours × ${config.trajetParJour}€)`, montant: montantTrajet });
+      salaireBrut += montantTrajet;
+      
+      // Panier +7€/jour
+      const montantPanier = data.joursTravailes * config.panierParJour;
+      details.push({ label: `Panier (${data.joursTravailes} jours × ${config.panierParJour}€)`, montant: montantPanier });
+      salaireBrut += montantPanier;
+      
+      // Mutuelle -35€
+      details.push({ label: `Mutuelle`, montant: -config.mutuelle, negative: true });
+      salaireBrut -= config.mutuelle;
       
     } else if (config.type === "taux_fixe_deduction") {
       // Amine: 9,5€/h - 270€
@@ -398,9 +421,9 @@ export default function SalairesPage() {
               <div className="text-sm text-amber-800">
                 <p className="font-semibold mb-2">Configuration des salaires :</p>
                 <ul className="space-y-1 list-disc list-inside">
-                  <li><strong>Omar:</strong> SMIC (151.67h) + heures sup majorées 25% + samedi majoré 50%</li>
-                  <li><strong>Amine:</strong> SMIC - 270€ + heures sup majorées 25% + samedi majoré 50%</li>
-                  <li><strong>Abdelillah:</strong> 9€/heure - 15€/jour travaillé</li>
+                  <li><strong>Omar:</strong> 12,04€/h + HS 25% (après 35h/sem) + Samedi 50% + 15€ trajet/jour + 7€ panier/jour - 35€ mutuelle</li>
+                  <li><strong>Amine:</strong> 9,50€/h - 270€/mois</li>
+                  <li><strong>Abdelillah:</strong> 9€/h - 15€/jour travaillé</li>
                 </ul>
               </div>
             </div>

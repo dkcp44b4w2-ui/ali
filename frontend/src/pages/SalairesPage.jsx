@@ -119,23 +119,22 @@ export default function SalairesPage() {
   };
 
   const calculateSalary = (user) => {
-    const data = monthlyData[user.id] || { heuresNormales: 0, heuresSamedi: 0, joursTravailes: 0 };
-    const config = SALARY_CONFIG[user.nom] || SALARY_CONFIG["OUABDELMOUMEN"]; // Default to Omar's config
+    const data = monthlyData[user.id] || { heuresNormales: 0, heuresSamedi: 0, joursTravailes: 0, totalHeures: 0 };
+    const config = SALARY_CONFIG[user.nom] || SALARY_CONFIG["OUABDELMOUMEN"];
     
     let salaireBrut = 0;
     let details = [];
     
-    if (config.type === "smic" || config.type === "smic_moins") {
-      // Calcul SMIC
+    if (config.type === "smic") {
+      // Omar: SMIC + majorations
       const tauxBase = smicHoraire;
       const heuresBase = Math.min(data.heuresNormales, config.heuresNormales);
       const heuresSup = Math.max(0, data.heuresNormales - config.heuresNormales);
       
-      // Heures normales
       const montantBase = heuresBase * tauxBase;
       details.push({ label: `Heures normales (${heuresBase.toFixed(1)}h × ${tauxBase}€)`, montant: montantBase });
+      salaireBrut += montantBase;
       
-      // Heures supplémentaires (+25%)
       if (heuresSup > 0) {
         const tauxSup = tauxBase * (1 + config.majorationHeuresSup / 100);
         const montantSup = heuresSup * tauxSup;
@@ -143,7 +142,6 @@ export default function SalairesPage() {
         salaireBrut += montantSup;
       }
       
-      // Heures samedi (+50%)
       if (data.heuresSamedi > 0) {
         const tauxSamedi = tauxBase * (1 + config.majorationSamedi / 100);
         const montantSamedi = data.heuresSamedi * tauxSamedi;
@@ -151,23 +149,24 @@ export default function SalairesPage() {
         salaireBrut += montantSamedi;
       }
       
-      salaireBrut += montantBase;
-      
-      // Déduction pour Amine
-      if (config.deduction > 0) {
-        details.push({ label: `Déduction fixe`, montant: -config.deduction, negative: true });
-        salaireBrut -= config.deduction;
-      }
-      
-    } else if (config.type === "taux_fixe") {
-      // Calcul taux fixe (Abdelillah)
+    } else if (config.type === "taux_fixe_deduction") {
+      // Amine: 9,5€/h - 270€
       const montantHeures = data.totalHeures * config.tauxHoraire;
       details.push({ label: `Heures (${data.totalHeures.toFixed(1)}h × ${config.tauxHoraire}€)`, montant: montantHeures });
+      salaireBrut += montantHeures;
+      
+      details.push({ label: `Déduction mensuelle`, montant: -config.deductionFixe, negative: true });
+      salaireBrut -= config.deductionFixe;
+      
+    } else if (config.type === "taux_fixe") {
+      // Abdelillah: 9€/h - 15€/jour
+      const montantHeures = data.totalHeures * config.tauxHoraire;
+      details.push({ label: `Heures (${data.totalHeures.toFixed(1)}h × ${config.tauxHoraire}€)`, montant: montantHeures });
+      salaireBrut += montantHeures;
       
       const deductionJours = data.joursTravailes * config.deductionParJour;
       details.push({ label: `Déduction (${data.joursTravailes} jours × ${config.deductionParJour}€)`, montant: -deductionJours, negative: true });
-      
-      salaireBrut = montantHeures - deductionJours;
+      salaireBrut -= deductionJours;
     }
     
     return { salaireBrut: Math.max(0, salaireBrut), details, config };

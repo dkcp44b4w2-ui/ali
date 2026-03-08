@@ -60,34 +60,36 @@ export default function AdminDashboard({ user, onLogout }) {
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
       <header className="glassmorphism border-b-[3px] border-primary">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <img 
-              src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
-              alt="MainTech-Pro Logo"
-              className="h-16 md:h-20 lg:h-24"
-            />
-            <div>
-              <p className="text-sm text-slate-600">Administrateur</p>
-              <p className="font-bold" data-testid="admin-name">{user.name}</p>
+        <div className="container mx-auto px-4 py-6">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div className="flex items-center gap-4">
+              <img 
+                src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
+                alt="MainTech-Pro Logo"
+                className="h-16 md:h-20 lg:h-24"
+              />
+              <div>
+                <p className="text-sm text-slate-600">Administrateur</p>
+                <p className="text-xl font-bold" data-testid="admin-name">{user.name}</p>
+              </div>
             </div>
-          </div>
-          <div className="flex gap-4">
-            <Button
-              onClick={() => navigate('/')}
-              variant="ghost"
-              className="text-sm uppercase font-bold"
-              data-testid="home-button"
-            >
-              Site Web
-            </Button>
-            <Button
-              onClick={onLogout}
-              className="bg-slate-600 hover:bg-slate-700 text-white uppercase tracking-wider font-bold text-sm h-10 px-6"
-              data-testid="logout-button"
-            >
-              Déconnexion
-            </Button>
+            <div className="flex gap-4">
+              <Button
+                onClick={() => navigate('/')}
+                variant="ghost"
+                className="text-sm uppercase font-bold"
+                data-testid="home-button"
+              >
+                Site Web
+              </Button>
+              <Button
+                onClick={onLogout}
+                className="bg-slate-600 hover:bg-slate-700 text-white uppercase tracking-wider font-bold text-sm h-10 px-6"
+                data-testid="logout-button"
+              >
+                Déconnexion
+              </Button>
+            </div>
           </div>
         </div>
       </header>

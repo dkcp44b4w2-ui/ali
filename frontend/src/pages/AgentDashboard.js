@@ -129,34 +129,36 @@ export default function AgentDashboard({ user, onLogout }) {
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
       <header className="glassmorphism border-b-[3px] border-primary">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <img 
-              src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
-              alt="MainTech-Pro Logo"
-              className="h-16 md:h-20 lg:h-24"
-            />
-            <div>
-              <p className="text-sm text-slate-600">Agent de Maintenance</p>
-              <p className="font-bold" data-testid="user-name">{user.name}</p>
+        <div className="container mx-auto px-4 py-6">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div className="flex items-center gap-4">
+              <img 
+                src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
+                alt="MainTech-Pro Logo"
+                className="h-16 md:h-20 lg:h-24"
+              />
+              <div>
+                <p className="text-sm text-slate-600">Agent de Maintenance</p>
+                <p className="text-xl font-bold" data-testid="user-name">{user.name}</p>
+              </div>
             </div>
-          </div>
-          <div className="flex gap-4">
-            <Button
-              onClick={() => navigate('/')}
-              variant="ghost"
-              className="text-sm uppercase font-bold"
-              data-testid="home-button"
-            >
-              Site Web
-            </Button>
-            <Button
-              onClick={onLogout}
-              className="bg-slate-600 hover:bg-slate-700 text-white uppercase tracking-wider font-bold text-sm h-10 px-6"
-              data-testid="logout-button"
-            >
-              Déconnexion
-            </Button>
+            <div className="flex gap-4">
+              <Button
+                onClick={() => navigate('/')}
+                variant="ghost"
+                className="text-sm uppercase font-bold"
+                data-testid="home-button"
+              >
+                Site Web
+              </Button>
+              <Button
+                onClick={onLogout}
+                className="bg-slate-600 hover:bg-slate-700 text-white uppercase tracking-wider font-bold text-sm h-10 px-6"
+                data-testid="logout-button"
+              >
+                Déconnexion
+              </Button>
+            </div>
           </div>
         </div>
       </header>
@@ -180,34 +182,37 @@ export default function AgentDashboard({ user, onLogout }) {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8">
-          <div className="bg-white border border-slate-200 p-8">
-            <h2 className="text-2xl font-heading font-bold uppercase mb-6">Nouveau Pointage</h2>
+          <div className="bg-white border-2 border-primary/20 p-8 shadow-lg">
+            <h2 className="text-3xl font-heading font-bold uppercase mb-8 text-primary flex items-center gap-3">
+              <span className="text-4xl">📋</span>
+              Nouveau Pointage
+            </h2>
             
             <form onSubmit={handleSubmit} className="space-y-6" data-testid="timesheet-form">
-              <div>
-                <label className="block text-sm font-bold uppercase tracking-wider mb-2">Date</label>
+              <div className="bg-slate-50 p-4 border-l-4 border-primary">
+                <label className="block text-sm font-bold uppercase tracking-wider mb-2">📅 Date</label>
                 <Input
                   type="date"
                   value={formData.date}
                   onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                   required
-                  className="h-12 border-2 border-slate-200 focus:border-primary"
+                  className="h-14 border-2 border-slate-300 focus:border-primary text-lg font-bold"
                   data-testid="date-input"
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-bold uppercase tracking-wider mb-2">Statut</label>
+              <div className="bg-slate-50 p-4 border-l-4 border-secondary">
+                <label className="block text-sm font-bold uppercase tracking-wider mb-2">📌 Statut</label>
                 <Select 
                   value={formData.status} 
                   onValueChange={(value) => setFormData({ ...formData, status: value })}
                 >
-                  <SelectTrigger className="h-12 border-2" data-testid="status-select">
+                  <SelectTrigger className="h-14 border-2 text-lg font-bold" data-testid="status-select">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="present">Présent</SelectItem>
-                    <SelectItem value="absent">Absent</SelectItem>
+                    <SelectItem value="present">✅ Présent</SelectItem>
+                    <SelectItem value="absent">❌ Absent</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -215,50 +220,50 @@ export default function AgentDashboard({ user, onLogout }) {
               {formData.status === 'present' && (
                 <>
                   <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-bold uppercase tracking-wider mb-2">Arrivée</label>
+                    <div className="bg-green-50 p-4 border-l-4 border-green-500">
+                      <label className="block text-sm font-bold uppercase tracking-wider mb-2">🟢 Entrée</label>
                       <Input
                         type="time"
                         value={formData.arrival_time}
                         onChange={(e) => setFormData({ ...formData, arrival_time: e.target.value })}
                         required
-                        className="h-12 border-2 border-slate-200 focus:border-primary"
+                        className="h-14 border-2 border-green-300 focus:border-green-500 text-lg font-bold"
                         data-testid="arrival-input"
                       />
                     </div>
                     
-                    <div>
-                      <label className="block text-sm font-bold uppercase tracking-wider mb-2">Départ</label>
+                    <div className="bg-red-50 p-4 border-l-4 border-red-500">
+                      <label className="block text-sm font-bold uppercase tracking-wider mb-2">🔴 Sortie</label>
                       <Input
                         type="time"
                         value={formData.departure_time}
                         onChange={(e) => setFormData({ ...formData, departure_time: e.target.value })}
                         required
-                        className="h-12 border-2 border-slate-200 focus:border-primary"
+                        className="h-14 border-2 border-red-300 focus:border-red-500 text-lg font-bold"
                         data-testid="departure-input"
                       />
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-bold uppercase tracking-wider mb-2">Pause (minutes)</label>
+                  <div className="bg-orange-50 p-4 border-l-4 border-orange-500">
+                    <label className="block text-sm font-bold uppercase tracking-wider mb-2">⏸️ Pause (minutes)</label>
                     <Input
                       type="number"
                       value={formData.pause_duration}
                       onChange={(e) => setFormData({ ...formData, pause_duration: e.target.value })}
                       min="0"
-                      className="h-12 border-2 border-slate-200 focus:border-primary"
+                      className="h-14 border-2 border-orange-300 focus:border-orange-500 text-lg font-bold"
                       data-testid="pause-input"
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-bold uppercase tracking-wider mb-2">Machine</label>
+                  <div className="bg-blue-50 p-4 border-l-4 border-blue-500">
+                    <label className="block text-sm font-bold uppercase tracking-wider mb-2">🔧 Machine</label>
                     <Select 
                       value={formData.machine_ref} 
                       onValueChange={(value) => setFormData({ ...formData, machine_ref: value })}
                     >
-                      <SelectTrigger className="h-12 border-2" data-testid="machine-select">
+                      <SelectTrigger className="h-14 border-2 text-lg" data-testid="machine-select">
                         <SelectValue placeholder="Sélectionner une machine" />
                       </SelectTrigger>
                       <SelectContent>
@@ -270,11 +275,16 @@ export default function AgentDashboard({ user, onLogout }) {
                   </div>
 
                   {formData.departure_time && (
-                    <div className="p-4 bg-primary/10 border-l-4 border-primary">
-                      <p className="text-sm font-bold uppercase tracking-wider mb-1">Heures Travaillées</p>
-                      <p className="text-2xl font-heading font-bold text-primary" data-testid="calculated-hours">
-                        {hoursWorked}h
-                      </p>
+                    <div className="p-6 bg-gradient-to-r from-primary/20 to-secondary/20 border-2 border-primary">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-bold uppercase tracking-wider mb-1">⏱️ Heures Travaillées</p>
+                          <p className="text-sm text-slate-600">Calculées automatiquement</p>
+                        </div>
+                        <p className="text-5xl font-heading font-bold text-primary" data-testid="calculated-hours">
+                          {hoursWorked}h
+                        </p>
+                      </div>
                     </div>
                   )}
                 </>
@@ -283,10 +293,10 @@ export default function AgentDashboard({ user, onLogout }) {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-secondary hover:bg-secondary/90 text-white uppercase tracking-wider font-bold text-sm h-12"
+                className="w-full bg-secondary hover:bg-secondary/90 text-white uppercase tracking-wider font-bold text-lg h-16 shadow-lg"
                 data-testid="submit-timesheet-button"
               >
-                {loading ? 'Enregistrement...' : 'Enregistrer le Pointage'}
+                {loading ? 'Enregistrement...' : '✅ Enregistrer le Pointage'}
               </Button>
             </form>
           </div>

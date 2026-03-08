@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { timesheetsAPI, machinesAPI, reportsAPI } from '@/utils/api';
 import { calculateHours, formatDate, getDayName } from '@/utils/helpers';
@@ -15,6 +16,11 @@ export default function AgentDashboard({ user, onLogout }) {
   const [stats, setStats] = useState(null);
   const [todayPunches, setTodayPunches] = useState([]);
   const [currentMachine, setCurrentMachine] = useState('');
+  const [showMachineDialog, setShowMachineDialog] = useState(false);
+  const [newMachineName, setNewMachineName] = useState('');
+  const [newMachineRef, setNewMachineRef] = useState('');
+  const [editingPunch, setEditingPunch] = useState(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   
   const today = new Date().toISOString().split('T')[0];
 
@@ -112,6 +118,45 @@ export default function AgentDashboard({ user, onLogout }) {
     } catch (error) {
       toast.error('Erreur lors du pointage');
       setTodayPunches(todayPunches);
+    }
+  };
+
+  const handleAddMachine = async () => {
+    if (!newMachineName || !newMachineRef) {
+      toast.error('Veuillez remplir tous les champs');
+      return;
+    }
+
+    try {
+      const result = await machinesAPI.create({
+        name: newMachineName,
+        ref: newMachineRef
+      });
+      toast.success('Machine ajoutée !');
+      setNewMachineName('');
+      setNewMachineRef('');
+      setShowMachineDialog(false);
+      fetchData();
+      setCurrentMachine(result.data.ref);
+    } catch (error) {
+      toast.error('Erreur lors de l\'ajout de la machine');
+    }
+  };
+
+  const handleEditTimesheet = async (timesheet) => {
+    setEditingPunch(timesheet);
+    setEditDialogOpen(true);
+  };
+
+  const handleSaveEdit = async (updates) => {
+    try {
+      await timesheetsAPI.update(editingPunch.id, updates);
+      toast.success('Pointage modifié !');
+      setEditDialogOpen(false);
+      setEditingPunch(null);
+      fetchData();
+    } catch (error) {
+      toast.error('Erreur lors de la modification');
     }
   };
 
@@ -241,7 +286,19 @@ export default function AgentDashboard({ user, onLogout }) {
             
             <div className="space-y-6">
               <div className="bg-blue-50 p-4 border-l-4 border-blue-500">
-                <label className="block text-sm font-bold uppercase tracking-wider mb-2">🔧 Machine</label>
+                <div className="flex justify-between items-center mb-2">
+                  <label className="block text-sm font-bold uppercase tracking-wider">🔧 Machine</label>
+                  <Button
+                    type="button"
+                    onClick={() => setShowMachineDialog(true)}
+                    variant="outline"
+                    size="sm"
+                    className="text-xs"
+                    data-testid="add-machine-button"
+                  >
+                    + Nouvelle Machine
+                  </Button>
+                </div>
                 <Select 
                   value={currentMachine} 
                   onValueChange={setCurrentMachine}
@@ -371,13 +428,13 @@ export default function AgentDashboard({ user, onLogout }) {
                       <td className="py-3 px-4">{t.machine_ref || '-'}</td>
                       <td className="py-3 px-4 text-right">
                         <Button
-                          onClick={() => handleDelete(t.id)}
+                          onClick={() => handleEditTimesheet(t)}
                           variant="ghost"
                           size="sm"
-                          className="text-red-600 hover:text-red-800"
-                          data-testid={`delete-timesheet-${t.id}`}
+                          className="text-primary hover:text-primary/80"
+                          data-testid={`edit-timesheet-${t.id}`}
                         >
-                          Supprimer
+                          ✏️ Modifier
                         </Button>
                       </td>
                     </tr>
@@ -388,6 +445,163 @@ export default function AgentDashboard({ user, onLogout }) {
           </div>
         </div>
       </div>
+
+      <Dialog open={showMachineDialog} onOpenChange={setShowMachineDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Ajouter une Machine</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-bold mb-2">Nom de la Machine *</label>
+              <Input
+                value={newMachineName}
+                onChange={(e) => setNewMachineName(e.target.value)}
+                placeholder="ex: Robot Fanuc R-2000iB"
+                data-testid="new-machine-name-input"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-bold mb-2">Référence *</label>
+              <Input
+                value={newMachineRef}
+                onChange={(e) => setNewMachineRef(e.target.value)}
+                placeholder="ex: FANUC-001"
+                data-testid="new-machine-ref-input"
+              />
+            </div>
+            <div className="flex gap-4">
+              <Button
+                onClick={handleAddMachine}
+                className="flex-1 bg-secondary hover:bg-secondary/90"
+                data-testid="save-new-machine-button"
+              >
+                Ajouter
+              </Button>
+              <Button
+                onClick={() => {
+                  setShowMachineDialog(false);
+                  setNewMachineName('');
+                  setNewMachineRef('');
+                }}
+                variant="outline"
+                className="flex-1"
+              >
+                Annuler
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Modifier le Pointage</DialogTitle>
+          </DialogHeader>
+          {editingPunch && (
+            <EditTimesheetForm
+              timesheet={editingPunch}
+              machines={machines}
+              onSave={handleSaveEdit}
+              onCancel={() => {
+                setEditDialogOpen(false);
+                setEditingPunch(null);
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
+  );
+}
+
+function EditTimesheetForm({ timesheet, machines, onSave, onCancel }) {
+  const [formData, setFormData] = useState({
+    arrival_time: timesheet.arrival_time,
+    departure_time: timesheet.departure_time,
+    pause_duration: timesheet.pause_duration,
+    machine_ref: timesheet.machine_ref,
+    status: timesheet.status
+  });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSave(formData);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <label className="block text-sm font-bold mb-2">Statut</label>
+        <Select value={formData.status} onValueChange={(value) => setFormData({ ...formData, status: value })}>
+          <SelectTrigger data-testid="edit-status-select">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="present">Présent</SelectItem>
+            <SelectItem value="absent">Absent</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {formData.status === 'present' && (
+        <>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-bold mb-2">Arrivée</label>
+              <Input
+                type="time"
+                value={formData.arrival_time}
+                onChange={(e) => setFormData({ ...formData, arrival_time: e.target.value })}
+                data-testid="edit-arrival-input"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-bold mb-2">Départ</label>
+              <Input
+                type="time"
+                value={formData.departure_time}
+                onChange={(e) => setFormData({ ...formData, departure_time: e.target.value })}
+                data-testid="edit-departure-input"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold mb-2">Pause (minutes)</label>
+            <Input
+              type="number"
+              value={formData.pause_duration}
+              onChange={(e) => setFormData({ ...formData, pause_duration: parseInt(e.target.value) })}
+              data-testid="edit-pause-input"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold mb-2">Machine</label>
+            <Select value={formData.machine_ref} onValueChange={(value) => setFormData({ ...formData, machine_ref: value })}>
+              <SelectTrigger data-testid="edit-machine-select">
+                <SelectValue placeholder="Sélectionner" />
+              </SelectTrigger>
+              <SelectContent>
+                {machines.map(m => (
+                  <SelectItem key={m.id} value={m.ref}>{m.name} ({m.ref})</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </>
+      )}
+
+      <div className="flex gap-4">
+        <Button type="submit" className="flex-1 bg-secondary hover:bg-secondary/90" data-testid="save-edit-button">
+          Sauvegarder
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel} className="flex-1">
+          Annuler
+        </Button>
+      </div>
+    </form>
   );
 }

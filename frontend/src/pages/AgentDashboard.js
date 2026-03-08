@@ -260,25 +260,8 @@ export default function AgentDashboard({ user, onLogout }) {
       </header>
 
       <div className="container mx-auto px-4 py-8">
-        <div className="grid lg:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white border border-slate-200 p-6" data-testid="total-hours-card">
-            <p className="text-sm uppercase tracking-wider text-slate-600 mb-2">Heures Totales</p>
-            <p className="text-4xl font-heading font-bold text-primary">{stats?.total_hours || 0}h</p>
-          </div>
-          
-          <div className="bg-white border border-slate-200 p-6" data-testid="week-hours-card">
-            <p className="text-sm uppercase tracking-wider text-slate-600 mb-2">Cette Semaine</p>
-            <p className="text-4xl font-heading font-bold text-secondary">{getWeeklyTotal()}h</p>
-          </div>
-          
-          <div className="bg-white border border-slate-200 p-6" data-testid="month-hours-card">
-            <p className="text-sm uppercase tracking-wider text-slate-600 mb-2">Ce Mois</p>
-            <p className="text-4xl font-heading font-bold text-primary">{getMonthlyTotal()}h</p>
-          </div>
-        </div>
-
-        <div className="grid lg:grid-cols-2 gap-8">
-          <div className="bg-white border-2 border-primary/20 p-8 shadow-lg">
+        <div className="grid lg:grid-cols-3 gap-8 mb-8">
+          <div className="lg:col-span-2 bg-white border-2 border-primary/20 p-8 shadow-lg">
             <h2 className="text-3xl font-heading font-bold uppercase mb-8 text-primary flex items-center gap-3">
               <span className="text-4xl">⏱️</span>
               Pointeuse
@@ -371,6 +354,26 @@ export default function AgentDashboard({ user, onLogout }) {
               )}
             </div>
           </div>
+
+          <div className="space-y-6">
+            <div className="bg-white border border-slate-200 p-6" data-testid="total-hours-card">
+              <p className="text-sm uppercase tracking-wider text-slate-600 mb-2">Heures Totales</p>
+              <p className="text-4xl font-heading font-bold text-primary">{stats?.total_hours || 0}h</p>
+            </div>
+            
+            <div className="bg-white border border-slate-200 p-6" data-testid="week-hours-card">
+              <p className="text-sm uppercase tracking-wider text-slate-600 mb-2">Cette Semaine</p>
+              <p className="text-4xl font-heading font-bold text-secondary">{getWeeklyTotal()}h</p>
+            </div>
+            
+            <div className="bg-white border border-slate-200 p-6" data-testid="month-hours-card">
+              <p className="text-sm uppercase tracking-wider text-slate-600 mb-2">Ce Mois</p>
+              <p className="text-4xl font-heading font-bold text-primary">{getMonthlyTotal()}h</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid lg:grid-cols-2 gap-8">
 
           <div className="bg-white border border-slate-200 p-8">
             <h2 className="text-2xl font-heading font-bold uppercase mb-6">Évolution (7 derniers jours)</h2>

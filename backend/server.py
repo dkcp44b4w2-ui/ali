@@ -78,6 +78,7 @@ class Timesheet(BaseModel):
     status: str = "present"
     hours_worked: float = 0.0
     is_saturday: bool = False
+    punches: Optional[List[dict]] = []
 
 class TimesheetCreate(BaseModel):
     user_id: str
@@ -88,6 +89,7 @@ class TimesheetCreate(BaseModel):
     pause_duration: int = 0
     machine_ref: str = ""
     status: str = "present"
+    punches: Optional[List[dict]] = []
 
 class TimesheetUpdate(BaseModel):
     arrival_time: Optional[str] = None
@@ -95,6 +97,7 @@ class TimesheetUpdate(BaseModel):
     pause_duration: Optional[int] = None
     machine_ref: Optional[str] = None
     status: Optional[str] = None
+    punches: Optional[List[dict]] = None
 
 class Machine(BaseModel):
     model_config = ConfigDict(extra="ignore")

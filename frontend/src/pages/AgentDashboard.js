@@ -13,16 +13,10 @@ export default function AgentDashboard({ user, onLogout }) {
   const [timesheets, setTimesheets] = useState([]);
   const [machines, setMachines] = useState([]);
   const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [todayPunches, setTodayPunches] = useState([]);
+  const [currentMachine, setCurrentMachine] = useState('');
   
-  const [formData, setFormData] = useState({
-    date: new Date().toISOString().split('T')[0],
-    arrival_time: '07:00',
-    departure_time: '',
-    pause_duration: 0,
-    machine_ref: '',
-    status: 'present'
-  });
+  const today = new Date().toISOString().split('T')[0];
 
   useEffect(() => {
     fetchData();
@@ -44,47 +38,115 @@ export default function AgentDashboard({ user, onLogout }) {
       setTimesheets(filteredTimesheets);
       setMachines(machinesRes.data);
       setStats(statsRes.data);
+      
+      const todaySheet = filteredTimesheets.find(t => t.date === today);
+      if (todaySheet && todaySheet.punches) {
+        setTodayPunches(todaySheet.punches);
+      }
     } catch (error) {
       toast.error('Erreur lors du chargement des données');
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
+  const handlePunch = async () => {
+    if (!currentMachine) {
+      toast.error('Veuillez sélectionner une machine');
+      return;
+    }
+
+    const now = new Date();
+    const time = now.toTimeString().slice(0, 5);
+    const isEntry = todayPunches.length === 0 || todayPunches[todayPunches.length - 1].type === 'sortie';
+    const punchType = isEntry ? 'entree' : 'sortie';
     
-    try {
-      await timesheetsAPI.create({
-        ...formData,
-        user_id: user.user_id,
-        user_name: user.name
-      });
+    const newPunch = { time, type: punchType };
+    const updatedPunches = [...todayPunches, newPunch];
+    setTodayPunches(updatedPunches);
+
+    const firstEntry = updatedPunches.find(p => p.type === 'entree')?.time || time;
+    const lastExit = updatedPunches.filter(p => p.type === 'sortie').slice(-1)[0]?.time;
+    
+    let hoursWorked = 0;
+    let pauseDuration = 0;
+
+    if (lastExit) {
+      const [startH, startM] = firstEntry.split(':').map(Number);
+      const [endH, endM] = lastExit.split(':').map(Number);
+      const totalMinutes = (endH * 60 + endM) - (startH * 60 + startM);
       
-      toast.success('Pointage enregistré !');
-      setFormData({
-        date: new Date().toISOString().split('T')[0],
-        arrival_time: '07:00',
-        departure_time: '',
-        pause_duration: 0,
-        machine_ref: '',
-        status: 'present'
-      });
+      for (let i = 0; i < updatedPunches.length - 1; i += 2) {
+        if (updatedPunches[i].type === 'sortie' && updatedPunches[i + 1]?.type === 'entree') {
+          const [exitH, exitM] = updatedPunches[i].time.split(':').map(Number);
+          const [entryH, entryM] = updatedPunches[i + 1].time.split(':').map(Number);
+          pauseDuration += (entryH * 60 + entryM) - (exitH * 60 + exitM);
+        }
+      }
+      
+      hoursWorked = (totalMinutes - pauseDuration) / 60;
+    }
+
+    try {
+      const existing = await timesheetsAPI.getAll({ user_id: user.user_id });
+      const todaySheet = existing.data.find(t => t.date === today);
+
+      const payload = {
+        user_id: user.user_id,
+        user_name: user.name,
+        date: today,
+        arrival_time: firstEntry,
+        departure_time: lastExit || time,
+        pause_duration: Math.round(pauseDuration),
+        machine_ref: currentMachine,
+        status: 'present',
+        punches: updatedPunches
+      };
+
+      if (todaySheet) {
+        await timesheetsAPI.update(todaySheet.id, payload);
+      } else {
+        await timesheetsAPI.create(payload);
+      }
+
+      toast.success(`${punchType === 'entree' ? '🟢 Entrée' : '🔴 Sortie'} pointée à ${time}`);
       fetchData();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Erreur lors du pointage');
-    } finally {
-      setLoading(false);
+      toast.error('Erreur lors du pointage');
+      setTodayPunches(todayPunches);
     }
   };
 
-  const handleUpdate = async (id, updates) => {
-    try {
-      await timesheetsAPI.update(id, updates);
-      toast.success('Pointage modifié !');
-      fetchData();
-    } catch (error) {
-      toast.error('Erreur lors de la modification');
+  const getNextAction = () => {
+    if (todayPunches.length === 0) return 'entree';
+    return todayPunches[todayPunches.length - 1].type === 'sortie' ? 'entree' : 'sortie';
+  };
+
+  const calculateTodayHours = () => {
+    if (todayPunches.length === 0) return 0;
+    
+    const entries = todayPunches.filter(p => p.type === 'entree');
+    const exits = todayPunches.filter(p => p.type === 'sortie');
+    
+    if (entries.length === 0) return 0;
+    
+    const firstEntry = entries[0].time;
+    const lastExit = exits.length > 0 ? exits[exits.length - 1].time : null;
+    
+    if (!lastExit) return 0;
+    
+    const [startH, startM] = firstEntry.split(':').map(Number);
+    const [endH, endM] = lastExit.split(':').map(Number);
+    const totalMinutes = (endH * 60 + endM) - (startH * 60 + startM);
+    
+    let pauseMinutes = 0;
+    for (let i = 0; i < todayPunches.length - 1; i++) {
+      if (todayPunches[i].type === 'sortie' && todayPunches[i + 1]?.type === 'entree') {
+        const [exitH, exitM] = todayPunches[i].time.split(':').map(Number);
+        const [entryH, entryM] = todayPunches[i + 1].time.split(':').map(Number);
+        pauseMinutes += (entryH * 60 + entryM) - (exitH * 60 + exitM);
+      }
     }
+    
+    return ((totalMinutes - pauseMinutes) / 60).toFixed(2);
   };
 
   const handleDelete = async (id) => {
@@ -98,17 +160,6 @@ export default function AgentDashboard({ user, onLogout }) {
       }
     }
   };
-
-  const hoursWorked = calculateHours(
-    formData.arrival_time,
-    formData.departure_time,
-    parseInt(formData.pause_duration)
-  );
-
-  const chartData = timesheets.slice(0, 7).reverse().map(t => ({
-    date: formatDate(t.date),
-    heures: t.hours_worked
-  }));
 
   const getWeeklyTotal = () => {
     const today = new Date();
@@ -184,170 +235,93 @@ export default function AgentDashboard({ user, onLogout }) {
         <div className="grid lg:grid-cols-2 gap-8">
           <div className="bg-white border-2 border-primary/20 p-8 shadow-lg">
             <h2 className="text-3xl font-heading font-bold uppercase mb-8 text-primary flex items-center gap-3">
-              <span className="text-4xl">📋</span>
-              Nouveau Pointage
+              <span className="text-4xl">⏱️</span>
+              Pointeuse
             </h2>
             
-            <form onSubmit={handleSubmit} className="space-y-6" data-testid="timesheet-form">
-              <div className="bg-slate-50 p-4 border-l-4 border-primary">
-                <label className="block text-sm font-bold uppercase tracking-wider mb-2">📅 Date</label>
-                <Input
-                  type="date"
-                  value={formData.date}
-                  onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                  required
-                  className="h-14 border-2 border-slate-300 focus:border-primary text-lg font-bold"
-                  data-testid="date-input"
-                />
-              </div>
-
-              <div className="bg-slate-50 p-4 border-l-4 border-secondary">
-                <label className="block text-sm font-bold uppercase tracking-wider mb-2">📌 Statut</label>
+            <div className="space-y-6">
+              <div className="bg-blue-50 p-4 border-l-4 border-blue-500">
+                <label className="block text-sm font-bold uppercase tracking-wider mb-2">🔧 Machine</label>
                 <Select 
-                  value={formData.status} 
-                  onValueChange={(value) => setFormData({ ...formData, status: value })}
+                  value={currentMachine} 
+                  onValueChange={setCurrentMachine}
                 >
-                  <SelectTrigger className="h-14 border-2 text-lg font-bold" data-testid="status-select">
-                    <SelectValue />
+                  <SelectTrigger className="h-14 border-2 text-lg" data-testid="machine-select">
+                    <SelectValue placeholder="Sélectionner une machine" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="present">✅ Présent</SelectItem>
-                    <SelectItem value="absent">❌ Absent</SelectItem>
+                    {machines.map(m => (
+                      <SelectItem key={m.id} value={m.ref}>{m.name} ({m.ref})</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              {formData.status === 'present' && (
-                <>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-green-50 p-6 border-l-4 border-green-500">
-                      <label className="block text-sm font-bold uppercase tracking-wider mb-3">🟢 Entrée</label>
-                      {formData.arrival_time ? (
-                        <div className="space-y-2">
-                          <div className="text-4xl font-heading font-bold text-green-600">
-                            {formData.arrival_time}
-                          </div>
-                          <Button
-                            type="button"
-                            onClick={() => setFormData({ ...formData, arrival_time: '' })}
-                            variant="outline"
-                            size="sm"
-                            className="text-xs"
-                          >
-                            Modifier
-                          </Button>
-                        </div>
-                      ) : (
-                        <Button
-                          type="button"
-                          onClick={() => {
-                            const now = new Date();
-                            const time = now.toTimeString().slice(0, 5);
-                            setFormData({ ...formData, arrival_time: time });
-                          }}
-                          className="w-full bg-green-600 hover:bg-green-700 text-white text-xl font-bold h-20"
-                          data-testid="arrival-button"
-                        >
-                          ⏱️ POINTER ENTRÉE
-                        </Button>
-                      )}
-                    </div>
-                    
-                    <div className="bg-red-50 p-6 border-l-4 border-red-500">
-                      <label className="block text-sm font-bold uppercase tracking-wider mb-3">🔴 Sortie</label>
-                      {formData.departure_time ? (
-                        <div className="space-y-2">
-                          <div className="text-4xl font-heading font-bold text-red-600">
-                            {formData.departure_time}
-                          </div>
-                          <Button
-                            type="button"
-                            onClick={() => setFormData({ ...formData, departure_time: '' })}
-                            variant="outline"
-                            size="sm"
-                            className="text-xs"
-                          >
-                            Modifier
-                          </Button>
-                        </div>
-                      ) : (
-                        <Button
-                          type="button"
-                          onClick={() => {
-                            const now = new Date();
-                            const time = now.toTimeString().slice(0, 5);
-                            setFormData({ ...formData, departure_time: time });
-                          }}
-                          disabled={!formData.arrival_time}
-                          className="w-full bg-red-600 hover:bg-red-700 text-white text-xl font-bold h-20 disabled:bg-gray-300"
-                          data-testid="departure-button"
-                        >
-                          ⏱️ POINTER SORTIE
-                        </Button>
-                      )}
+              <div className="text-center py-8">
+                <p className="text-sm uppercase tracking-wider text-slate-600 mb-4">Date: {new Date().toLocaleDateString('fr-FR')}</p>
+                
+                <Button
+                  type="button"
+                  onClick={handlePunch}
+                  disabled={!currentMachine}
+                  className={`w-full text-2xl font-bold h-32 shadow-2xl transition-all ${
+                    getNextAction() === 'entree' 
+                      ? 'bg-green-600 hover:bg-green-700 text-white' 
+                      : 'bg-red-600 hover:bg-red-700 text-white'
+                  } disabled:bg-gray-300`}
+                  data-testid="punch-button"
+                >
+                  {getNextAction() === 'entree' ? '🟢 POINTER ENTRÉE' : '🔴 POINTER SORTIE'}
+                </Button>
+              </div>
+
+              {todayPunches.length > 0 && (
+                <div className="space-y-4">
+                  <div className="p-6 bg-gradient-to-r from-primary/20 to-secondary/20 border-2 border-primary">
+                    <div className="text-center">
+                      <p className="text-sm font-bold uppercase tracking-wider mb-2">⏱️ Heures Travaillées Aujourd'hui</p>
+                      <p className="text-6xl font-heading font-bold text-primary">
+                        {calculateTodayHours()}h
+                      </p>
                     </div>
                   </div>
 
-                  <div className="bg-orange-50 p-4 border-l-4 border-orange-500">
-                    <label className="block text-sm font-bold uppercase tracking-wider mb-2">⏸️ Pause (minutes)</label>
-                    <Input
-                      type="number"
-                      value={formData.pause_duration}
-                      onChange={(e) => setFormData({ ...formData, pause_duration: e.target.value })}
-                      min="0"
-                      className="h-14 border-2 border-orange-300 focus:border-orange-500 text-lg font-bold"
-                      data-testid="pause-input"
-                    />
-                  </div>
-
-                  <div className="bg-blue-50 p-4 border-l-4 border-blue-500">
-                    <label className="block text-sm font-bold uppercase tracking-wider mb-2">🔧 Machine</label>
-                    <Select 
-                      value={formData.machine_ref} 
-                      onValueChange={(value) => setFormData({ ...formData, machine_ref: value })}
-                    >
-                      <SelectTrigger className="h-14 border-2 text-lg" data-testid="machine-select">
-                        <SelectValue placeholder="Sélectionner une machine" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {machines.map(m => (
-                          <SelectItem key={m.id} value={m.ref}>{m.name} ({m.ref})</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {formData.departure_time && (
-                    <div className="p-6 bg-gradient-to-r from-primary/20 to-secondary/20 border-2 border-primary">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-bold uppercase tracking-wider mb-1">⏱️ Heures Travaillées</p>
-                          <p className="text-sm text-slate-600">Calculées automatiquement</p>
+                  <div className="bg-slate-50 p-4 border border-slate-200">
+                    <p className="text-sm font-bold uppercase tracking-wider mb-3">📋 Pointages du jour</p>
+                    <div className="space-y-2">
+                      {todayPunches.map((punch, idx) => (
+                        <div key={idx} className={`flex items-center justify-between p-2 ${
+                          punch.type === 'entree' ? 'bg-green-100' : 'bg-red-100'
+                        }`}>
+                          <span className="font-bold">
+                            {punch.type === 'entree' ? '🟢 Entrée' : '🔴 Sortie'}
+                          </span>
+                          <span className="text-xl font-heading font-bold">
+                            {punch.time}
+                          </span>
                         </div>
-                        <p className="text-5xl font-heading font-bold text-primary" data-testid="calculated-hours">
-                          {hoursWorked}h
-                        </p>
-                      </div>
+                      ))}
                     </div>
-                  )}
-                </>
+                  </div>
+                </div>
               )}
 
-              <Button
-                type="submit"
-                disabled={loading}
-                className="w-full bg-secondary hover:bg-secondary/90 text-white uppercase tracking-wider font-bold text-lg h-16 shadow-lg"
-                data-testid="submit-timesheet-button"
-              >
-                {loading ? 'Enregistrement...' : '✅ Enregistrer le Pointage'}
-              </Button>
-            </form>
+              {todayPunches.length === 0 && (
+                <div className="text-center py-8 text-slate-400">
+                  <p className="text-sm">Aucun pointage aujourd'hui</p>
+                  <p className="text-sm">Sélectionnez une machine et cliquez pour pointer</p>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="bg-white border border-slate-200 p-8">
             <h2 className="text-2xl font-heading font-bold uppercase mb-6">Évolution (7 derniers jours)</h2>
             <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={chartData}>
+              <BarChart data={timesheets.slice(0, 7).reverse().map(t => ({
+                date: formatDate(t.date),
+                heures: t.hours_worked
+              }))}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="date" />
                 <YAxis />

@@ -61,14 +61,10 @@ export default function LandingPage() {
               className="h-20 md:h-28 lg:h-32"
             />
           </div>
-          <nav className="flex gap-4 items-center">
-            <Button 
-              onClick={() => navigate('/login')}
-              className="bg-secondary hover:bg-secondary/90 text-white uppercase tracking-wider font-bold text-xl h-20 px-12 shadow-2xl animate-pulse"
-              data-testid="login-button"
-            >
-              ⏱️ ACCÈS POINTAGE
-            </Button>
+          <nav className="hidden md:flex gap-8 items-center">
+            <a href="#services" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Services</a>
+            <a href="#clients" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Clients</a>
+            <a href="#contact" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Contact</a>
           </nav>
         </div>
       </header>

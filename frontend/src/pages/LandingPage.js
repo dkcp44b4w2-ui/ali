@@ -67,10 +67,10 @@ export default function LandingPage() {
             <a href="#contact" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Contact</a>
             <Button 
               onClick={() => navigate('/login')}
-              className="bg-secondary hover:bg-secondary/90 text-white uppercase tracking-wider font-bold text-sm h-12 px-8"
+              className="bg-secondary hover:bg-secondary/90 text-white uppercase tracking-wider font-bold text-base h-14 px-10 shadow-lg"
               data-testid="login-button"
             >
-              Espace Équipe
+              📋 MON EFFECTIF
             </Button>
           </nav>
         </div>
@@ -96,10 +96,17 @@ export default function LandingPage() {
             <p className="text-xl md:text-2xl mb-8 leading-relaxed">
               Expertise en mécanique, pneumatique, hydraulique, électrique, automatisme et robotique
             </p>
-            <div className="flex gap-4">
+            <div className="flex flex-wrap gap-4">
+              <Button 
+                onClick={() => navigate('/login')}
+                className="bg-secondary hover:bg-secondary/90 text-white uppercase tracking-wider font-bold text-lg h-16 px-12 shadow-2xl"
+                data-testid="effectif-cta-button"
+              >
+                📋 MON EFFECTIF
+              </Button>
               <Button 
                 onClick={() => document.getElementById('contact').scrollIntoView({ behavior: 'smooth' })}
-                className="bg-secondary hover:bg-secondary/90 text-white uppercase tracking-wider font-bold text-sm h-12 px-8"
+                className="border-2 border-white text-white hover:bg-white hover:text-primary uppercase tracking-wider font-bold text-sm h-12 px-8"
                 data-testid="contact-cta-button"
               >
                 Nous Contacter

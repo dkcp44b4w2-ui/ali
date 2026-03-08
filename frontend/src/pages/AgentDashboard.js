@@ -220,28 +220,71 @@ export default function AgentDashboard({ user, onLogout }) {
               {formData.status === 'present' && (
                 <>
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-green-50 p-4 border-l-4 border-green-500">
-                      <label className="block text-sm font-bold uppercase tracking-wider mb-2">🟢 Entrée</label>
-                      <Input
-                        type="time"
-                        value={formData.arrival_time}
-                        onChange={(e) => setFormData({ ...formData, arrival_time: e.target.value })}
-                        required
-                        className="h-14 border-2 border-green-300 focus:border-green-500 text-lg font-bold"
-                        data-testid="arrival-input"
-                      />
+                    <div className="bg-green-50 p-6 border-l-4 border-green-500">
+                      <label className="block text-sm font-bold uppercase tracking-wider mb-3">🟢 Entrée</label>
+                      {formData.arrival_time ? (
+                        <div className="space-y-2">
+                          <div className="text-4xl font-heading font-bold text-green-600">
+                            {formData.arrival_time}
+                          </div>
+                          <Button
+                            type="button"
+                            onClick={() => setFormData({ ...formData, arrival_time: '' })}
+                            variant="outline"
+                            size="sm"
+                            className="text-xs"
+                          >
+                            Modifier
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          type="button"
+                          onClick={() => {
+                            const now = new Date();
+                            const time = now.toTimeString().slice(0, 5);
+                            setFormData({ ...formData, arrival_time: time });
+                          }}
+                          className="w-full bg-green-600 hover:bg-green-700 text-white text-xl font-bold h-20"
+                          data-testid="arrival-button"
+                        >
+                          ⏱️ POINTER ENTRÉE
+                        </Button>
+                      )}
                     </div>
                     
-                    <div className="bg-red-50 p-4 border-l-4 border-red-500">
-                      <label className="block text-sm font-bold uppercase tracking-wider mb-2">🔴 Sortie</label>
-                      <Input
-                        type="time"
-                        value={formData.departure_time}
-                        onChange={(e) => setFormData({ ...formData, departure_time: e.target.value })}
-                        required
-                        className="h-14 border-2 border-red-300 focus:border-red-500 text-lg font-bold"
-                        data-testid="departure-input"
-                      />
+                    <div className="bg-red-50 p-6 border-l-4 border-red-500">
+                      <label className="block text-sm font-bold uppercase tracking-wider mb-3">🔴 Sortie</label>
+                      {formData.departure_time ? (
+                        <div className="space-y-2">
+                          <div className="text-4xl font-heading font-bold text-red-600">
+                            {formData.departure_time}
+                          </div>
+                          <Button
+                            type="button"
+                            onClick={() => setFormData({ ...formData, departure_time: '' })}
+                            variant="outline"
+                            size="sm"
+                            className="text-xs"
+                          >
+                            Modifier
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          type="button"
+                          onClick={() => {
+                            const now = new Date();
+                            const time = now.toTimeString().slice(0, 5);
+                            setFormData({ ...formData, departure_time: time });
+                          }}
+                          disabled={!formData.arrival_time}
+                          className="w-full bg-red-600 hover:bg-red-700 text-white text-xl font-bold h-20 disabled:bg-gray-300"
+                          data-testid="departure-button"
+                        >
+                          ⏱️ POINTER SORTIE
+                        </Button>
+                      )}
                     </div>
                   </div>
 

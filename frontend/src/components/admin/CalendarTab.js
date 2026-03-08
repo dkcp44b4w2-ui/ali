@@ -1,50 +1,86 @@
 import { useState, useMemo } from 'react';
+import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getWeekNumber } from '@/utils/helpers';
 
 export default function CalendarTab({ timesheets, users }) {
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
+  const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
   const [selectedUserId, setSelectedUserId] = useState('all');
 
+  const getDaysInMonth = (yearMonth) => {
+    const [year, month] = yearMonth.split('-').map(Number);
+    return new Date(year, month, 0).getDate();
+  };
+
+  const getFirstDayOfMonth = (yearMonth) => {
+    const [year, month] = yearMonth.split('-').map(Number);
+    return new Date(year, month - 1, 1).getDay();
+  };
+
   const calendarData = useMemo(() => {
-    const data = {};
-    
-    for (let week = 1; week <= 52; week++) {
-      data[week] = {
-        week,
-        mon: 0, tue: 0, wed: 0, thu: 0, fri: 0, sat: 0, sun: 0
-      };
-    }
+    const daysInMonth = getDaysInMonth(selectedMonth);
+    const firstDay = getFirstDayOfMonth(selectedMonth);
+    const data = [];
 
     const filteredTimesheets = timesheets.filter(t => {
-      const year = t.date.split('-')[0];
-      if (year !== selectedYear) return false;
+      if (!t.date.startsWith(selectedMonth)) return false;
       if (selectedUserId !== 'all' && t.user_id !== selectedUserId) return false;
       return true;
     });
 
+    const timesheetsByDate = {};
     filteredTimesheets.forEach(t => {
-      const weekNum = getWeekNumber(t.date);
-      const date = new Date(t.date);
-      const day = date.getDay();
-      
-      const dayMap = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-      const dayKey = dayMap[day];
-      
-      if (data[weekNum]) {
-        data[weekNum][dayKey] += t.hours_worked;
+      const day = parseInt(t.date.split('-')[2]);
+      if (!timesheetsByDate[day]) {
+        timesheetsByDate[day] = 0;
       }
+      timesheetsByDate[day] += t.hours_worked;
     });
 
-    return Object.values(data);
-  }, [timesheets, selectedYear, selectedUserId]);
+    for (let i = 0; i < firstDay; i++) {
+      data.push({ day: null, hours: 0, isEmpty: true });
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date = new Date(selectedMonth + '-' + String(day).padStart(2, '0'));
+      const dayOfWeek = date.getDay();
+      const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+      
+      data.push({
+        day,
+        hours: timesheetsByDate[day] || 0,
+        isEmpty: false,
+        isWeekend,
+        date: `${selectedMonth}-${String(day).padStart(2, '0')}`
+      });
+    }
+
+    return data;
+  }, [timesheets, selectedMonth, selectedUserId]);
+
+  const goToPreviousMonth = () => {
+    const [year, month] = selectedMonth.split('-').map(Number);
+    const newDate = new Date(year, month - 2, 1);
+    setSelectedMonth(newDate.toISOString().slice(0, 7));
+  };
+
+  const goToNextMonth = () => {
+    const [year, month] = selectedMonth.split('-').map(Number);
+    const newDate = new Date(year, month, 1);
+    setSelectedMonth(newDate.toISOString().slice(0, 7));
+  };
+
+  const getMonthName = () => {
+    const [year, month] = selectedMonth.split('-');
+    const date = new Date(year, month - 1);
+    return date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  };
 
   return (
     <div className="bg-white border border-slate-200 p-8">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-heading font-bold uppercase">Calendrier Annuel</h2>
+        <h2 className="text-2xl font-heading font-bold uppercase">Calendrier Mensuel</h2>
         
-        <div className="flex gap-4">
+        <div className="flex gap-4 items-center">
           <Select value={selectedUserId} onValueChange={setSelectedUserId}>
             <SelectTrigger className="w-48" data-testid="calendar-user-select">
               <SelectValue />
@@ -57,53 +93,78 @@ export default function CalendarTab({ timesheets, users }) {
             </SelectContent>
           </Select>
           
-          <Select value={selectedYear} onValueChange={setSelectedYear}>
-            <SelectTrigger className="w-32" data-testid="calendar-year-select">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="2024">2024</SelectItem>
-              <SelectItem value="2025">2025</SelectItem>
-              <SelectItem value="2026">2026</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={goToPreviousMonth}
+              variant="outline"
+              size="sm"
+              data-testid="previous-month-button"
+            >
+              ←
+            </Button>
+            <span className="text-lg font-bold uppercase min-w-[200px] text-center" data-testid="current-month">
+              {getMonthName()}
+            </span>
+            <Button
+              onClick={goToNextMonth}
+              variant="outline"
+              size="sm"
+              data-testid="next-month-button"
+            >
+              →
+            </Button>
+          </div>
         </div>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-sm border-collapse">
-          <thead className="sticky top-0 bg-white">
-            <tr className="border-b-2 border-slate-200">
-              <th className="py-2 px-2 text-xs uppercase font-bold bg-slate-100">Semaine</th>
-              <th className="py-2 px-2 text-xs uppercase font-bold">Lun</th>
-              <th className="py-2 px-2 text-xs uppercase font-bold">Mar</th>
-              <th className="py-2 px-2 text-xs uppercase font-bold">Mer</th>
-              <th className="py-2 px-2 text-xs uppercase font-bold">Jeu</th>
-              <th className="py-2 px-2 text-xs uppercase font-bold">Ven</th>
-              <th className="py-2 px-2 text-xs uppercase font-bold bg-orange-50">Sam</th>
-              <th className="py-2 px-2 text-xs uppercase font-bold bg-orange-50">Dim</th>
-              <th className="py-2 px-2 text-xs uppercase font-bold bg-primary/10">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {calendarData.map(week => {
-              const total = week.mon + week.tue + week.wed + week.thu + week.fri + week.sat + week.sun;
-              return (
-                <tr key={week.week} className="border-b border-slate-200 hover:bg-slate-50" data-testid={`calendar-week-${week.week}`}>
-                  <td className="py-2 px-2 font-bold bg-slate-50">S{week.week}</td>
-                  <td className="py-2 px-2 text-center">{week.mon > 0 ? week.mon.toFixed(1) : '-'}</td>
-                  <td className="py-2 px-2 text-center">{week.tue > 0 ? week.tue.toFixed(1) : '-'}</td>
-                  <td className="py-2 px-2 text-center">{week.wed > 0 ? week.wed.toFixed(1) : '-'}</td>
-                  <td className="py-2 px-2 text-center">{week.thu > 0 ? week.thu.toFixed(1) : '-'}</td>
-                  <td className="py-2 px-2 text-center">{week.fri > 0 ? week.fri.toFixed(1) : '-'}</td>
-                  <td className="py-2 px-2 text-center bg-orange-50">{week.sat > 0 ? week.sat.toFixed(1) : '-'}</td>
-                  <td className="py-2 px-2 text-center bg-orange-50">{week.sun > 0 ? week.sun.toFixed(1) : '-'}</td>
-                  <td className="py-2 px-2 text-center font-bold bg-primary/10">{total > 0 ? total.toFixed(1) : '-'}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="grid grid-cols-7 gap-2">
+          <div className="text-center font-bold uppercase text-sm py-2 bg-slate-100">Lun</div>
+          <div className="text-center font-bold uppercase text-sm py-2 bg-slate-100">Mar</div>
+          <div className="text-center font-bold uppercase text-sm py-2 bg-slate-100">Mer</div>
+          <div className="text-center font-bold uppercase text-sm py-2 bg-slate-100">Jeu</div>
+          <div className="text-center font-bold uppercase text-sm py-2 bg-slate-100">Ven</div>
+          <div className="text-center font-bold uppercase text-sm py-2 bg-orange-50">Sam</div>
+          <div className="text-center font-bold uppercase text-sm py-2 bg-orange-50">Dim</div>
+          
+          {calendarData.map((cell, idx) => (
+            <div
+              key={idx}
+              className={`min-h-[80px] border p-2 ${
+                cell.isEmpty 
+                  ? 'bg-slate-50' 
+                  : cell.isWeekend 
+                    ? 'bg-orange-50' 
+                    : cell.hours > 0 
+                      ? 'bg-primary/5 border-primary/20' 
+                      : 'bg-white'
+              }`}
+              data-testid={cell.day ? `calendar-day-${cell.day}` : `calendar-empty-${idx}`}
+            >
+              {!cell.isEmpty && (
+                <>
+                  <div className="text-right font-bold text-lg mb-2">{cell.day}</div>
+                  {cell.hours > 0 && (
+                    <div className="text-center">
+                      <span className="text-sm font-bold text-primary">
+                        {cell.hours.toFixed(1)}h
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 p-4 bg-slate-50 border border-slate-200">
+        <div className="flex justify-between items-center">
+          <span className="text-sm uppercase font-bold">Total du mois</span>
+          <span className="text-2xl font-heading font-bold text-primary" data-testid="month-total">
+            {calendarData.reduce((sum, cell) => sum + cell.hours, 0).toFixed(1)}h
+          </span>
+        </div>
       </div>
     </div>
   );

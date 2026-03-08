@@ -1,0 +1,327 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { toast } from 'sonner';
+import { contactAPI } from '@/utils/api';
+
+export default function LandingPage() {
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    subject: '',
+    message: ''
+  });
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await contactAPI.submit(formData);
+      toast.success('Message envoyé avec succès !');
+      setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
+    } catch (error) {
+      toast.error('Erreur lors de l\'envoi du message');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const clientLogos = [
+    {
+      name: 'KNAPP',
+      url: 'https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/jeyu1lmp_IMG_6142.jpeg'
+    },
+    {
+      name: 'Geodis',
+      url: 'https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/2pos8iqk_IMG_6140.jpeg'
+    },
+    {
+      name: 'Vanderlande',
+      url: 'https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/sq7tzw90_IMG_6141.jpeg'
+    },
+    {
+      name: 'Tecma Aries',
+      url: 'https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/38c461tu_IMG_6144.jpeg'
+    }
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC]">
+      <header className="glassmorphism border-b-[3px] border-primary sticky top-0 z-50">
+        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+          <div className="flex items-center">
+            <img 
+              src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
+              alt="MainTech-Pro Logo"
+              className="h-12"
+            />
+          </div>
+          <nav className="hidden md:flex gap-8 items-center">
+            <a href="#services" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Services</a>
+            <a href="#clients" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Clients</a>
+            <a href="#contact" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Contact</a>
+            <Button 
+              onClick={() => navigate('/login')}
+              className="bg-secondary hover:bg-secondary/90 text-white uppercase tracking-wider font-bold text-sm h-12 px-8"
+              data-testid="login-button"
+            >
+              Espace Équipe
+            </Button>
+          </nav>
+        </div>
+      </header>
+
+      <section className="relative min-h-[600px] flex items-center justify-center overflow-hidden">
+        <div 
+          className="absolute inset-0 z-0"
+          style={{
+            backgroundImage: 'url(https://images.unsplash.com/photo-1647427060118-4911c9821b82?crop=entropy&cs=srgb&fm=jpg&q=85)',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+          }}
+        >
+          <div className="absolute inset-0 bg-gradient-to-r from-primary/90 to-primary/70"></div>
+        </div>
+        
+        <div className="container mx-auto px-4 z-10 relative text-white">
+          <div className="max-w-3xl">
+            <h1 className="text-6xl md:text-8xl font-heading font-bold uppercase tracking-tight mb-6">
+              MAINTENANCE<br />INDUSTRIELLE
+            </h1>
+            <p className="text-xl md:text-2xl mb-8 leading-relaxed">
+              Expertise en mécanique, pneumatique, hydraulique, électrique, automatisme et robotique
+            </p>
+            <div className="flex gap-4">
+              <Button 
+                onClick={() => document.getElementById('contact').scrollIntoView({ behavior: 'smooth' })}
+                className="bg-secondary hover:bg-secondary/90 text-white uppercase tracking-wider font-bold text-sm h-12 px-8"
+                data-testid="contact-cta-button"
+              >
+                Nous Contacter
+              </Button>
+              <Button 
+                onClick={() => document.getElementById('services').scrollIntoView({ behavior: 'smooth' })}
+                className="border-2 border-white text-white hover:bg-white hover:text-primary uppercase tracking-wider font-bold text-sm h-12 px-8"
+                data-testid="services-cta-button"
+              >
+                Nos Services
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="services" className="py-24 md:py-32">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-16">
+            <p className="text-sm uppercase tracking-widest text-secondary font-bold mb-4">Excellence Technique</p>
+            <h2 className="text-4xl md:text-5xl font-heading font-bold uppercase tracking-tight">Nos Compétences</h2>
+          </div>
+          
+          <div className="grid md:grid-cols-3 gap-6">
+            <div className="bg-white border border-slate-200 p-8 hover:shadow-lg transition-all duration-200">
+              <div className="w-12 h-12 bg-primary/10 flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+              <h3 className="text-2xl font-heading font-semibold mb-4">Maintenance Préventive</h3>
+              <p className="text-slate-600 leading-relaxed">
+                Inspection régulière et entretien programmé pour éviter les pannes et optimiser la durée de vie de vos équipements.
+              </p>
+            </div>
+
+            <div className="bg-white border border-slate-200 p-8 hover:shadow-lg transition-all duration-200">
+              <div className="w-12 h-12 bg-secondary/10 flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
+              <h3 className="text-2xl font-heading font-semibold mb-4">Maintenance Curative</h3>
+              <p className="text-slate-600 leading-relaxed">
+                Intervention rapide en cas de panne pour remettre en service vos installations dans les meilleurs délais.
+              </p>
+            </div>
+
+            <div className="bg-white border border-slate-200 p-8 hover:shadow-lg transition-all duration-200">
+              <div className="w-12 h-12 bg-primary/10 flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+              </div>
+              <h3 className="text-2xl font-heading font-semibold mb-4">Amélioration Continue</h3>
+              <p className="text-slate-600 leading-relaxed">
+                Modernisation et optimisation de vos process industriels pour améliorer performance et efficacité.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-16 bg-white border border-slate-200 p-8">
+            <h3 className="text-2xl font-heading font-semibold mb-6">Technologies Maîtrisées</h3>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-2 h-2 bg-secondary mt-2"></div>
+                <div>
+                  <strong className="font-bold">Robotique:</strong> Fanuc, ABB, Omron, Sepro
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="w-2 h-2 bg-secondary mt-2"></div>
+                <div>
+                  <strong className="font-bold">Automatisme:</strong> Programmation API, supervision
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="w-2 h-2 bg-secondary mt-2"></div>
+                <div>
+                  <strong className="font-bold">Mécanique:</strong> Montage, ajustement, dépannage
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="w-2 h-2 bg-secondary mt-2"></div>
+                <div>
+                  <strong className="font-bold">Électrique:</strong> Installation, câblage, diagnostic
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="w-2 h-2 bg-secondary mt-2"></div>
+                <div>
+                  <strong className="font-bold">Pneumatique & Hydraulique:</strong> Circuits, vérins, pompes
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="clients" className="py-24 md:py-32 bg-white">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-16">
+            <p className="text-sm uppercase tracking-widest text-secondary font-bold mb-4">Ils Nous Font Confiance</p>
+            <h2 className="text-4xl md:text-5xl font-heading font-bold uppercase tracking-tight">Nos Références</h2>
+          </div>
+          
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 items-center">
+            {clientLogos.map((client, idx) => (
+              <div 
+                key={idx}
+                className="flex items-center justify-center p-6 grayscale hover:grayscale-0 transition-all duration-300"
+                data-testid={`client-logo-${client.name.toLowerCase().replace(' ', '-')}`}
+              >
+                <img 
+                  src={client.url} 
+                  alt={`Logo ${client.name}`}
+                  className="max-w-full h-16 object-contain"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="contact" className="py-24 md:py-32">
+        <div className="container mx-auto px-4">
+          <div className="max-w-2xl mx-auto">
+            <div className="text-center mb-12">
+              <p className="text-sm uppercase tracking-widest text-secondary font-bold mb-4">Restons en Contact</p>
+              <h2 className="text-4xl md:text-5xl font-heading font-bold uppercase tracking-tight">Contactez-Nous</h2>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-6 bg-white border border-slate-200 p-8" data-testid="contact-form">
+              <div>
+                <label className="block text-sm font-bold uppercase tracking-wider mb-2">Nom *</label>
+                <Input
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  required
+                  className="h-12 border-2 border-slate-200 focus:border-primary font-medium"
+                  data-testid="contact-name-input"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-bold uppercase tracking-wider mb-2">Email *</label>
+                <Input
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  required
+                  className="h-12 border-2 border-slate-200 focus:border-primary font-medium"
+                  data-testid="contact-email-input"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-bold uppercase tracking-wider mb-2">Téléphone</label>
+                <Input
+                  type="tel"
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  className="h-12 border-2 border-slate-200 focus:border-primary font-medium"
+                  data-testid="contact-phone-input"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-bold uppercase tracking-wider mb-2">Sujet *</label>
+                <Input
+                  type="text"
+                  value={formData.subject}
+                  onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                  required
+                  className="h-12 border-2 border-slate-200 focus:border-primary font-medium"
+                  data-testid="contact-subject-input"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-bold uppercase tracking-wider mb-2">Message *</label>
+                <Textarea
+                  value={formData.message}
+                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                  required
+                  rows={6}
+                  className="border-2 border-slate-200 focus:border-primary font-medium resize-none"
+                  data-testid="contact-message-input"
+                />
+              </div>
+              
+              <Button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-secondary hover:bg-secondary/90 text-white uppercase tracking-wider font-bold text-sm h-12 px-8"
+                data-testid="contact-submit-button"
+              >
+                {loading ? 'Envoi en cours...' : 'Envoyer le message'}
+              </Button>
+            </form>
+
+            <div className="mt-12 text-center">
+              <p className="text-slate-600 mb-2">
+                <strong className="font-bold">Email:</strong> info@maintech-pro.fr
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer className="bg-[#0F172A] text-white py-12">
+        <div className="container mx-auto px-4 text-center">
+          <img 
+            src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
+            alt="MainTech-Pro Logo"
+            className="h-12 mx-auto mb-6"
+          />
+          <p className="text-slate-400">© 2024 MainTech-Pro. Tous droits réservés.</p>
+        </div>
+      </footer>
+    </div>
+  );
+}

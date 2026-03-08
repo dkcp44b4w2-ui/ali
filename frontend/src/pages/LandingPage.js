@@ -53,12 +53,12 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
       <header className="glassmorphism border-b-[3px] border-primary sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+        <div className="container mx-auto px-4 py-6 flex justify-between items-center">
           <div className="flex items-center">
             <img 
               src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
               alt="MainTech-Pro Logo"
-              className="h-12"
+              className="h-16 md:h-20"
             />
           </div>
           <nav className="hidden md:flex gap-8 items-center">
@@ -207,7 +207,7 @@ export default function LandingPage() {
             <h2 className="text-4xl md:text-5xl font-heading font-bold uppercase tracking-tight">Nos Références</h2>
           </div>
           
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 items-center">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 items-center mb-16">
             {clientLogos.map((client, idx) => (
               <div 
                 key={idx}
@@ -221,6 +221,24 @@ export default function LandingPage() {
                 />
               </div>
             ))}
+          </div>
+
+          <div className="max-w-4xl mx-auto">
+            <div className="bg-slate-50 border-l-4 border-secondary p-8">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 bg-secondary/10 flex-shrink-0 flex items-center justify-center">
+                  <svg className="w-6 h-6 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-xl font-heading font-bold mb-3 text-primary">TECMA ARIES</h3>
+                  <p className="text-slate-700 leading-relaxed">
+                    <strong>Mission:</strong> Assistance technique au montage, ajustage mécanique et câblage électrique de machine spéciale d'emballage en atelier
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -317,7 +335,7 @@ export default function LandingPage() {
           <img 
             src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
             alt="MainTech-Pro Logo"
-            className="h-12 mx-auto mb-6"
+            className="h-16 md:h-20 mx-auto mb-6"
           />
           <p className="text-slate-400">© 2024 MainTech-Pro. Tous droits réservés.</p>
         </div>

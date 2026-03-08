@@ -65,7 +65,7 @@ export default function AdminDashboard({ user, onLogout }) {
             <img 
               src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
               alt="MainTech-Pro Logo"
-              className="h-10"
+              className="h-14 md:h-16"
             />
             <div>
               <p className="text-sm text-slate-600">Administrateur</p>

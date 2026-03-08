@@ -58,7 +58,7 @@ export default function LandingPage() {
             <img 
               src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
               alt="MainTech-Pro Logo"
-              className="h-16 md:h-20"
+              className="h-20 md:h-28 lg:h-32"
             />
           </div>
           <nav className="hidden md:flex gap-8 items-center">
@@ -193,6 +193,47 @@ export default function LandingPage() {
                 <div className="w-2 h-2 bg-secondary mt-2"></div>
                 <div>
                   <strong className="font-bold">Pneumatique & Hydraulique:</strong> Circuits, vérins, pompes
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-16">
+            <h3 className="text-2xl font-heading font-semibold mb-6 text-center">Nos Réalisations</h3>
+            <div className="grid md:grid-cols-3 gap-6">
+              <div className="overflow-hidden border border-slate-200 hover:shadow-xl transition-all duration-300">
+                <img 
+                  src="https://customer-assets.emergentagent.com/job_maint-solutions-2/artifacts/wv490uw6_IMG_5926.jpeg"
+                  alt="Robots industriels Tecma Aries"
+                  className="w-full h-64 object-cover"
+                />
+                <div className="p-4 bg-white">
+                  <p className="text-sm font-bold uppercase text-primary">Robots Industriels</p>
+                  <p className="text-sm text-slate-600">Installation et maintenance robots Tecma Aries</p>
+                </div>
+              </div>
+              
+              <div className="overflow-hidden border border-slate-200 hover:shadow-xl transition-all duration-300">
+                <img 
+                  src="https://customer-assets.emergentagent.com/job_maint-solutions-2/artifacts/0v5s2z1c_IMG_5925.jpeg"
+                  alt="Robot de production"
+                  className="w-full h-64 object-cover"
+                />
+                <div className="p-4 bg-white">
+                  <p className="text-sm font-bold uppercase text-primary">Automatisation</p>
+                  <p className="text-sm text-slate-600">Intégration systèmes automatisés</p>
+                </div>
+              </div>
+              
+              <div className="overflow-hidden border border-slate-200 hover:shadow-xl transition-all duration-300">
+                <img 
+                  src="https://customer-assets.emergentagent.com/job_maint-solutions-2/artifacts/0m9ju7nx_IMG_5917.jpeg"
+                  alt="Machine d'emballage Tecma"
+                  className="w-full h-64 object-cover"
+                />
+                <div className="p-4 bg-white">
+                  <p className="text-sm font-bold uppercase text-primary">Machines Spéciales</p>
+                  <p className="text-sm text-slate-600">Maintenance machines d'emballage</p>
                 </div>
               </div>
             </div>
@@ -335,7 +376,7 @@ export default function LandingPage() {
           <img 
             src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
             alt="MainTech-Pro Logo"
-            className="h-16 md:h-20 mx-auto mb-6"
+            className="h-20 md:h-24 lg:h-28 mx-auto mb-6"
           />
           <p className="text-slate-400">© 2024 MainTech-Pro. Tous droits réservés.</p>
         </div>

@@ -33,7 +33,7 @@ export default function LoginPage({ onLogin }) {
           <img 
             src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
             alt="MainTech-Pro Logo"
-            className="h-20 md:h-24 mx-auto mb-6"
+            className="h-24 md:h-32 lg:h-36 mx-auto mb-6"
           />
           <h1 className="text-4xl font-heading font-bold uppercase tracking-tight text-primary mb-2">
             Espace Équipe

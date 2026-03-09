@@ -8,6 +8,7 @@ import { contactAPI } from '@/utils/api';
 
 export default function LandingPage() {
   const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -53,23 +54,64 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
       <header className="glassmorphism border-b-[3px] border-primary sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-6 flex justify-between items-center">
-          <div className="flex items-center">
-            <img 
-              src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
-              alt="MainTech-Pro Logo"
-              className="h-20 md:h-28 lg:h-32"
-            />
+        <div className="container mx-auto px-4 py-6">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center">
+              <img 
+                src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
+                alt="MainTech-Pro Logo"
+                className="h-16 md:h-20 lg:h-28"
+              />
+            </div>
+            
+            <button 
+              className="md:hidden text-primary p-2"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Menu"
+            >
+              <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                {mobileMenuOpen ? (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                ) : (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                )}
+              </svg>
+            </button>
+
+            <nav className="hidden md:flex gap-8 items-center">
+              <a href="#accueil" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Accueil</a>
+              <a href="#apropos" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">À Propos</a>
+              <a href="#services" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Services</a>
+              <a href="#clients" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Clients</a>
+              <a href="#faq" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">FAQ</a>
+              <a href="#actualites" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Actualités</a>
+              <a href="#contact" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Contact</a>
+            </nav>
           </div>
-          <nav className="hidden md:flex gap-8 items-center">
-            <a href="#services" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Services</a>
-            <a href="#clients" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Clients</a>
-            <a href="#contact" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Contact</a>
-          </nav>
+
+          {mobileMenuOpen && (
+            <nav className="md:hidden mt-4 pb-4 border-t border-slate-200 pt-4 animate-in slide-in-from-top">
+              <div className="flex flex-col gap-4">
+                <a href="#accueil" onClick={() => setMobileMenuOpen(false)} className="text-base uppercase font-bold tracking-wider hover:text-secondary transition-colors py-2">Accueil</a>
+                <a href="#apropos" onClick={() => setMobileMenuOpen(false)} className="text-base uppercase font-bold tracking-wider hover:text-secondary transition-colors py-2">À Propos</a>
+                <a href="#services" onClick={() => setMobileMenuOpen(false)} className="text-base uppercase font-bold tracking-wider hover:text-secondary transition-colors py-2">Services</a>
+                <a href="#clients" onClick={() => setMobileMenuOpen(false)} className="text-base uppercase font-bold tracking-wider hover:text-secondary transition-colors py-2">Clients</a>
+                <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="text-base uppercase font-bold tracking-wider hover:text-secondary transition-colors py-2">FAQ</a>
+                <a href="#actualites" onClick={() => setMobileMenuOpen(false)} className="text-base uppercase font-bold tracking-wider hover:text-secondary transition-colors py-2">Actualités</a>
+                <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="text-base uppercase font-bold tracking-wider hover:text-secondary transition-colors py-2">Contact</a>
+                <Button 
+                  onClick={() => navigate('/login')}
+                  className="bg-secondary hover:bg-secondary/90 text-white uppercase tracking-wider font-bold text-sm h-12"
+                >
+                  📋 MON EFFECTIF
+                </Button>
+              </div>
+            </nav>
+          )}
         </div>
       </header>
 
-      <section className="relative min-h-[600px] flex items-center justify-center overflow-hidden">
+      <section id="accueil" className="relative min-h-[600px] flex items-center justify-center overflow-hidden">
         <div 
           className="absolute inset-0 z-0"
           style={{
@@ -111,6 +153,90 @@ export default function LandingPage() {
               >
                 Nos Services
               </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="apropos" className="py-24 md:py-32 bg-slate-50">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-16">
+            <p className="text-sm uppercase tracking-widest text-secondary font-bold mb-4">Notre Histoire</p>
+            <h2 className="text-4xl md:text-5xl font-heading font-bold uppercase tracking-tight">À Propos de MainTech-Pro</h2>
+          </div>
+
+          <div className="max-w-4xl mx-auto mb-16">
+            <div className="bg-white border border-slate-200 p-8 md:p-12">
+              <h3 className="text-2xl font-heading font-bold mb-6 text-primary">Notre Vision</h3>
+              <p className="text-lg leading-relaxed text-slate-700 mb-6">
+                MainTech-Pro est née de la passion pour l'excellence technique et l'innovation industrielle. 
+                Spécialisés dans la maintenance industrielle, nous accompagnons les entreprises dans l'optimisation 
+                et la pérennité de leurs équipements de production.
+              </p>
+              <p className="text-lg leading-relaxed text-slate-700">
+                Notre expertise couvre l'ensemble des technologies industrielles : mécanique, pneumatique, hydraulique, 
+                électrique, automatisme et robotique. Nous intervenons sur les plus grandes marques (Fanuc, ABB, Omron, Sepro) 
+                avec une approche à la fois préventive, curative et d'amélioration continue.
+              </p>
+            </div>
+          </div>
+
+          <div className="mb-16">
+            <h3 className="text-3xl font-heading font-bold text-center mb-12">Notre Équipe</h3>
+            <div className="grid md:grid-cols-4 gap-8">
+              <div className="bg-white border border-slate-200 p-6 text-center hover:shadow-lg transition-all">
+                <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-3xl font-heading font-bold text-primary">KA</span>
+                </div>
+                <h4 className="font-heading font-bold text-xl mb-2">Khattabi Ali</h4>
+                <p className="text-sm uppercase tracking-wider text-secondary font-bold mb-2">Président</p>
+                <p className="text-sm text-slate-600">Direction & Management</p>
+              </div>
+
+              <div className="bg-white border border-slate-200 p-6 text-center hover:shadow-lg transition-all">
+                <div className="w-20 h-20 bg-secondary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-3xl font-heading font-bold text-secondary">OO</span>
+                </div>
+                <h4 className="font-heading font-bold text-xl mb-2">Omar Ouabdelmoumen</h4>
+                <p className="text-sm uppercase tracking-wider text-secondary font-bold mb-2">Agent de Maintenance</p>
+                <p className="text-sm text-slate-600">Expert Technique</p>
+              </div>
+
+              <div className="bg-white border border-slate-200 p-6 text-center hover:shadow-lg transition-all">
+                <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-3xl font-heading font-bold text-primary">AL</span>
+                </div>
+                <h4 className="font-heading font-bold text-xl mb-2">Amine Lajdel</h4>
+                <p className="text-sm uppercase tracking-wider text-secondary font-bold mb-2">Agent de Maintenance</p>
+                <p className="text-sm text-slate-600">Spécialiste Robotique</p>
+              </div>
+
+              <div className="bg-white border border-slate-200 p-6 text-center hover:shadow-lg transition-all">
+                <div className="w-20 h-20 bg-secondary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-3xl font-heading font-bold text-secondary">AM</span>
+                </div>
+                <h4 className="font-heading font-bold text-xl mb-2">Abdelillah Mallouk</h4>
+                <p className="text-sm uppercase tracking-wider text-secondary font-bold mb-2">Agent de Maintenance</p>
+                <p className="text-sm text-slate-600">Expert Automatisme</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="max-w-4xl mx-auto">
+            <h3 className="text-3xl font-heading font-bold text-center mb-12">Nos Valeurs</h3>
+            <div className="grid md:grid-cols-3 gap-6">
+              <div className="bg-white border-l-4 border-primary p-6">
+                <h4 className="font-heading font-bold text-xl mb-3 text-primary">Excellence</h4>
+                <p className="text-slate-600">Un travail de qualité irréprochable sur chaque intervention</p>
+              </div>
+              <div className="bg-white border-l-4 border-secondary p-6">
+                <h4 className="font-heading font-bold text-xl mb-3 text-secondary">Réactivité</h4>
+                <p className="text-slate-600">Disponibilité et intervention rapide pour minimiser les arrêts</p>
+              </div>
+              <div className="bg-white border-l-4 border-primary p-6">
+                <h4 className="font-heading font-bold text-xl mb-3 text-primary">Innovation</h4>
+                <p className="text-slate-600">Amélioration continue de vos process industriels</p>
+              </div>
             </div>
           </div>
         </div>
@@ -284,7 +410,132 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section id="contact" className="py-24 md:py-32">
+      <section id="faq" className="py-24 md:py-32 bg-slate-50">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-16">
+            <p className="text-sm uppercase tracking-widest text-secondary font-bold mb-4">Questions Fréquentes</p>
+            <h2 className="text-4xl md:text-5xl font-heading font-bold uppercase tracking-tight">FAQ</h2>
+          </div>
+
+          <div className="max-w-4xl mx-auto space-y-4">
+            <details className="bg-white border border-slate-200 p-6 group">
+              <summary className="font-heading font-bold text-lg cursor-pointer flex justify-between items-center">
+                Quels types de machines prenez-vous en charge ?
+                <span className="text-secondary group-open:rotate-180 transition-transform">▼</span>
+              </summary>
+              <p className="mt-4 text-slate-600 leading-relaxed">
+                Nous intervenons sur tous types d'équipements industriels : robots (Fanuc, ABB, Omron, Sepro), 
+                systèmes pneumatiques et hydrauliques, installations électriques, automates programmables et 
+                machines spéciales d'emballage. Notre équipe maîtrise les technologies des principaux fabricants.
+              </p>
+            </details>
+
+            <details className="bg-white border border-slate-200 p-6 group">
+              <summary className="font-heading font-bold text-lg cursor-pointer flex justify-between items-center">
+                Proposez-vous des contrats de maintenance préventive ?
+                <span className="text-secondary group-open:rotate-180 transition-transform">▼</span>
+              </summary>
+              <p className="mt-4 text-slate-600 leading-relaxed">
+                Oui, nous proposons des contrats de maintenance préventive adaptés à vos besoins. Ces contrats 
+                incluent des inspections régulières, l'entretien programmé de vos équipements et un suivi personnalisé 
+                pour anticiper les pannes et optimiser la durée de vie de vos installations.
+              </p>
+            </details>
+
+            <details className="bg-white border border-slate-200 p-6 group">
+              <summary className="font-heading font-bold text-lg cursor-pointer flex justify-between items-center">
+                Quel est votre délai d'intervention en cas de panne ?
+                <span className="text-secondary group-open:rotate-180 transition-transform">▼</span>
+              </summary>
+              <p className="mt-4 text-slate-600 leading-relaxed">
+                Nous nous engageons à intervenir rapidement en cas de panne. Selon l'urgence et la disponibilité, 
+                nos équipes peuvent se mobiliser dans les 24h pour une intervention curative. Pour nos clients sous 
+                contrat, les délais d'intervention sont encore plus courts avec une priorisation des demandes.
+              </p>
+            </details>
+
+            <details className="bg-white border border-slate-200 p-6 group">
+              <summary className="font-heading font-bold text-lg cursor-pointer flex justify-between items-center">
+                Travaillez-vous sur site ou en atelier ?
+                <span className="text-secondary group-open:rotate-180 transition-transform">▼</span>
+              </summary>
+              <p className="mt-4 text-slate-600 leading-relaxed">
+                Nous intervenons aussi bien sur site client que dans notre atelier selon les besoins. Pour les 
+                interventions urgentes, les maintenances courantes et les installations, nous nous déplaçons chez vous. 
+                Pour les réparations complexes nécessitant un environnement contrôlé, nous pouvons accueillir vos 
+                équipements dans notre atelier équipé.
+              </p>
+            </details>
+
+            <details className="bg-white border border-slate-200 p-6 group">
+              <summary className="font-heading font-bold text-lg cursor-pointer flex justify-between items-center">
+                Comment obtenir un devis ?
+                <span className="text-secondary group-open:rotate-180 transition-transform">▼</span>
+              </summary>
+              <p className="mt-4 text-slate-600 leading-relaxed">
+                Pour obtenir un devis personnalisé, contactez-nous via notre formulaire de contact ou directement 
+                par email à info@maintech-pro.fr. Décrivez votre besoin (maintenance préventive, dépannage, 
+                amélioration) et nous vous répondrons rapidement avec une proposition adaptée à votre situation.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section id="actualites" className="py-24 md:py-32">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-16">
+            <p className="text-sm uppercase tracking-widest text-secondary font-bold mb-4">Restez Informé</p>
+            <h2 className="text-4xl md:text-5xl font-heading font-bold uppercase tracking-tight">Actualités</h2>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            <article className="bg-white border border-slate-200 overflow-hidden hover:shadow-lg transition-all">
+              <div className="h-48 bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center">
+                <span className="text-6xl">🤖</span>
+              </div>
+              <div className="p-6">
+                <p className="text-xs uppercase tracking-wider text-secondary font-bold mb-2">Mars 2024</p>
+                <h3 className="text-xl font-heading font-bold mb-3">Nouvelle Collaboration avec Tecma Aries</h3>
+                <p className="text-slate-600 leading-relaxed mb-4">
+                  MainTech-Pro renforce son partenariat avec Tecma Aries pour l'assistance technique au montage 
+                  et à la maintenance de machines spéciales d'emballage en atelier.
+                </p>
+              </div>
+            </article>
+
+            <article className="bg-white border border-slate-200 overflow-hidden hover:shadow-lg transition-all">
+              <div className="h-48 bg-gradient-to-br from-secondary to-secondary/70 flex items-center justify-center">
+                <span className="text-6xl">⚙️</span>
+              </div>
+              <div className="p-6">
+                <p className="text-xs uppercase tracking-wider text-secondary font-bold mb-2">Février 2024</p>
+                <h3 className="text-xl font-heading font-bold mb-3">Formation Robotique Avancée</h3>
+                <p className="text-slate-600 leading-relaxed mb-4">
+                  Notre équipe a suivi une formation spécialisée sur les dernières générations de robots Fanuc 
+                  pour toujours offrir le meilleur service à nos clients.
+                </p>
+              </div>
+            </article>
+
+            <article className="bg-white border border-slate-200 overflow-hidden hover:shadow-lg transition-all">
+              <div className="h-48 bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center">
+                <span className="text-6xl">🏆</span>
+              </div>
+              <div className="p-6">
+                <p className="text-xs uppercase tracking-wider text-secondary font-bold mb-2">Janvier 2024</p>
+                <h3 className="text-xl font-heading font-bold mb-3">Extension de Notre Zone d'Intervention</h3>
+                <p className="text-slate-600 leading-relaxed mb-4">
+                  MainTech-Pro élargit sa zone d'intervention pour mieux servir ses clients avec des délais 
+                  d'intervention encore plus rapides sur toute la région.
+                </p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="contact" className="py-24 md:py-32 bg-slate-50">
         <div className="container mx-auto px-4">
           <div className="max-w-2xl mx-auto">
             <div className="text-center mb-12">

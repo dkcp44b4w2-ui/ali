@@ -162,40 +162,40 @@ export default function LandingPage() {
           <div className="mb-16">
             <h3 className="text-3xl font-heading font-bold text-center mb-12">Notre Équipe</h3>
             <div className="grid md:grid-cols-4 gap-8">
-              <div className="bg-white border border-slate-200 p-6 text-center hover:shadow-lg transition-all">
-                <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <span className="text-3xl font-heading font-bold text-primary">KA</span>
+              <div className="bg-gradient-to-br from-blue-500 to-blue-600 border-2 border-blue-400 p-6 text-center hover:shadow-xl transition-all transform hover:-translate-y-1">
+                <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
+                  <span className="text-3xl font-heading font-bold text-white">KA</span>
                 </div>
-                <h4 className="font-heading font-bold text-xl mb-2">Khattabi Ali</h4>
-                <p className="text-sm uppercase tracking-wider text-secondary font-bold mb-2">Président</p>
-                <p className="text-sm text-slate-600">Direction & Management</p>
+                <h4 className="font-heading font-bold text-xl mb-2 text-white">Khattabi Ali</h4>
+                <p className="text-sm uppercase tracking-wider text-white/90 font-bold mb-2">Président</p>
+                <p className="text-sm text-white/80">Direction & Management</p>
               </div>
 
-              <div className="bg-white border border-slate-200 p-6 text-center hover:shadow-lg transition-all">
-                <div className="w-20 h-20 bg-secondary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <span className="text-3xl font-heading font-bold text-secondary">OO</span>
+              <div className="bg-gradient-to-br from-orange-500 to-orange-600 border-2 border-orange-400 p-6 text-center hover:shadow-xl transition-all transform hover:-translate-y-1">
+                <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
+                  <span className="text-3xl font-heading font-bold text-white">OO</span>
                 </div>
-                <h4 className="font-heading font-bold text-xl mb-2">Omar Ouabdelmoumen</h4>
-                <p className="text-sm uppercase tracking-wider text-secondary font-bold mb-2">Agent de Maintenance</p>
-                <p className="text-sm text-slate-600">Expert Technique</p>
+                <h4 className="font-heading font-bold text-xl mb-2 text-white">Omar Ouabdelmoumen</h4>
+                <p className="text-sm uppercase tracking-wider text-white/90 font-bold mb-2">Agent de Maintenance</p>
+                <p className="text-sm text-white/80">Expert Technique</p>
               </div>
 
-              <div className="bg-white border border-slate-200 p-6 text-center hover:shadow-lg transition-all">
-                <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <span className="text-3xl font-heading font-bold text-primary">AL</span>
+              <div className="bg-gradient-to-br from-purple-500 to-purple-600 border-2 border-purple-400 p-6 text-center hover:shadow-xl transition-all transform hover:-translate-y-1">
+                <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
+                  <span className="text-3xl font-heading font-bold text-white">AL</span>
                 </div>
-                <h4 className="font-heading font-bold text-xl mb-2">Amine Lajdel</h4>
-                <p className="text-sm uppercase tracking-wider text-secondary font-bold mb-2">Agent de Maintenance</p>
-                <p className="text-sm text-slate-600">Spécialiste Robotique</p>
+                <h4 className="font-heading font-bold text-xl mb-2 text-white">Amine Lajdel</h4>
+                <p className="text-sm uppercase tracking-wider text-white/90 font-bold mb-2">Agent de Maintenance</p>
+                <p className="text-sm text-white/80">Spécialiste Robotique</p>
               </div>
 
-              <div className="bg-white border border-slate-200 p-6 text-center hover:shadow-lg transition-all">
-                <div className="w-20 h-20 bg-secondary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <span className="text-3xl font-heading font-bold text-secondary">AM</span>
+              <div className="bg-gradient-to-br from-teal-500 to-teal-600 border-2 border-teal-400 p-6 text-center hover:shadow-xl transition-all transform hover:-translate-y-1">
+                <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
+                  <span className="text-3xl font-heading font-bold text-white">AM</span>
                 </div>
-                <h4 className="font-heading font-bold text-xl mb-2">Abdelillah Mallouk</h4>
-                <p className="text-sm uppercase tracking-wider text-secondary font-bold mb-2">Agent de Maintenance</p>
-                <p className="text-sm text-slate-600">Expert Automatisme</p>
+                <h4 className="font-heading font-bold text-xl mb-2 text-white">Abdelillah Mallouk</h4>
+                <p className="text-sm uppercase tracking-wider text-white/90 font-bold mb-2">Agent de Maintenance</p>
+                <p className="text-sm text-white/80">Expert Automatisme</p>
               </div>
             </div>
           </div>
@@ -203,17 +203,17 @@ export default function LandingPage() {
           <div className="max-w-4xl mx-auto">
             <h3 className="text-3xl font-heading font-bold text-center mb-12">Nos Valeurs</h3>
             <div className="grid md:grid-cols-3 gap-6">
-              <div className="bg-white border-l-4 border-primary p-6">
-                <h4 className="font-heading font-bold text-xl mb-3 text-primary">Excellence</h4>
-                <p className="text-slate-600">Un travail de qualité irréprochable sur chaque intervention</p>
+              <div className="bg-gradient-to-br from-blue-500 to-blue-600 border-2 border-blue-400 p-6 shadow-lg hover:shadow-xl transition-all">
+                <h4 className="font-heading font-bold text-2xl mb-3 text-white">🏆 Excellence</h4>
+                <p className="text-white/90">Un travail de qualité irréprochable sur chaque intervention</p>
               </div>
-              <div className="bg-white border-l-4 border-secondary p-6">
-                <h4 className="font-heading font-bold text-xl mb-3 text-secondary">Réactivité</h4>
-                <p className="text-slate-600">Disponibilité et intervention rapide pour minimiser les arrêts</p>
+              <div className="bg-gradient-to-br from-green-500 to-green-600 border-2 border-green-400 p-6 shadow-lg hover:shadow-xl transition-all">
+                <h4 className="font-heading font-bold text-2xl mb-3 text-white">⚡ Réactivité</h4>
+                <p className="text-white/90">Disponibilité et intervention rapide pour minimiser les arrêts</p>
               </div>
-              <div className="bg-white border-l-4 border-primary p-6">
-                <h4 className="font-heading font-bold text-xl mb-3 text-primary">Innovation</h4>
-                <p className="text-slate-600">Amélioration continue de vos process industriels</p>
+              <div className="bg-gradient-to-br from-purple-500 to-purple-600 border-2 border-purple-400 p-6 shadow-lg hover:shadow-xl transition-all">
+                <h4 className="font-heading font-bold text-2xl mb-3 text-white">💡 Innovation</h4>
+                <p className="text-white/90">Amélioration continue de vos process industriels</p>
               </div>
             </div>
           </div>
@@ -228,39 +228,39 @@ export default function LandingPage() {
           </div>
           
           <div className="grid md:grid-cols-3 gap-6">
-            <div className="bg-white border border-slate-200 p-8 hover:shadow-lg transition-all duration-200">
-              <div className="w-12 h-12 bg-primary/10 flex items-center justify-center mb-6">
-                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="bg-gradient-to-br from-blue-50 to-blue-100 border-2 border-blue-300 p-8 hover:shadow-xl transition-all duration-200 transform hover:-translate-y-1">
+              <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center mb-6 rounded-lg shadow-md">
+                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
               </div>
-              <h3 className="text-2xl font-heading font-semibold mb-4">Maintenance Préventive</h3>
-              <p className="text-slate-600 leading-relaxed">
+              <h3 className="text-2xl font-heading font-semibold mb-4 text-blue-900">Maintenance Préventive</h3>
+              <p className="text-blue-800 leading-relaxed">
                 Inspection régulière et entretien programmé pour éviter les pannes et optimiser la durée de vie de vos équipements.
               </p>
             </div>
 
-            <div className="bg-white border border-slate-200 p-8 hover:shadow-lg transition-all duration-200">
-              <div className="w-12 h-12 bg-secondary/10 flex items-center justify-center mb-6">
-                <svg className="w-6 h-6 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="bg-gradient-to-br from-orange-50 to-orange-100 border-2 border-orange-300 p-8 hover:shadow-xl transition-all duration-200 transform hover:-translate-y-1">
+              <div className="w-16 h-16 bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center mb-6 rounded-lg shadow-md">
+                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
               </div>
-              <h3 className="text-2xl font-heading font-semibold mb-4">Maintenance Curative</h3>
-              <p className="text-slate-600 leading-relaxed">
+              <h3 className="text-2xl font-heading font-semibold mb-4 text-orange-900">Maintenance Curative</h3>
+              <p className="text-orange-800 leading-relaxed">
                 Intervention rapide en cas de panne pour remettre en service vos installations dans les meilleurs délais.
               </p>
             </div>
 
-            <div className="bg-white border border-slate-200 p-8 hover:shadow-lg transition-all duration-200">
-              <div className="w-12 h-12 bg-primary/10 flex items-center justify-center mb-6">
-                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="bg-gradient-to-br from-green-50 to-green-100 border-2 border-green-300 p-8 hover:shadow-xl transition-all duration-200 transform hover:-translate-y-1">
+              <div className="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center mb-6 rounded-lg shadow-md">
+                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
               </div>
-              <h3 className="text-2xl font-heading font-semibold mb-4">Amélioration Continue</h3>
-              <p className="text-slate-600 leading-relaxed">
+              <h3 className="text-2xl font-heading font-semibold mb-4 text-green-900">Amélioration Continue</h3>
+              <p className="text-green-800 leading-relaxed">
                 Modernisation et optimisation de vos process industriels pour améliorer performance et efficacité.
               </p>
             </div>

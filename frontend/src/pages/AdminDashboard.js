@@ -76,42 +76,42 @@ export default function AdminDashboard({ user, onLogout }) {
         <nav className="p-4">
           <button
             onClick={() => { setActiveTab('timesheets'); setSidebarOpen(false); }}
-            className={`w-full text-left px-4 py-3 mb-2 rounded-lg font-semibold text-sm uppercase tracking-wider transition-colors ${activeTab === 'timesheets' ? 'bg-primary text-white' : 'hover:bg-slate-100'}`}
+            className={`w-full text-left px-4 py-3 mb-2 rounded-lg font-semibold text-sm uppercase tracking-wider transition-all ${activeTab === 'timesheets' ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-md' : 'hover:bg-blue-50 hover:text-blue-600'}`}
             data-testid="timesheets-tab"
           >
             📋 Pointages
           </button>
           <button
             onClick={() => { setActiveTab('calendar'); setSidebarOpen(false); }}
-            className={`w-full text-left px-4 py-3 mb-2 rounded-lg font-semibold text-sm uppercase tracking-wider transition-colors ${activeTab === 'calendar' ? 'bg-primary text-white' : 'hover:bg-slate-100'}`}
+            className={`w-full text-left px-4 py-3 mb-2 rounded-lg font-semibold text-sm uppercase tracking-wider transition-all ${activeTab === 'calendar' ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-md' : 'hover:bg-orange-50 hover:text-orange-600'}`}
             data-testid="calendar-tab"
           >
             📅 Calendrier
           </button>
           <button
             onClick={() => { setActiveTab('invoicing'); setSidebarOpen(false); }}
-            className={`w-full text-left px-4 py-3 mb-2 rounded-lg font-semibold text-sm uppercase tracking-wider transition-colors ${activeTab === 'invoicing' ? 'bg-primary text-white' : 'hover:bg-slate-100'}`}
+            className={`w-full text-left px-4 py-3 mb-2 rounded-lg font-semibold text-sm uppercase tracking-wider transition-all ${activeTab === 'invoicing' ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-md' : 'hover:bg-green-50 hover:text-green-600'}`}
             data-testid="invoicing-tab"
           >
             💰 Facturation
           </button>
           <button
             onClick={() => { setActiveTab('salary'); setSidebarOpen(false); }}
-            className={`w-full text-left px-4 py-3 mb-2 rounded-lg font-semibold text-sm uppercase tracking-wider transition-colors ${activeTab === 'salary' ? 'bg-primary text-white' : 'hover:bg-slate-100'}`}
+            className={`w-full text-left px-4 py-3 mb-2 rounded-lg font-semibold text-sm uppercase tracking-wider transition-all ${activeTab === 'salary' ? 'bg-gradient-to-r from-purple-500 to-purple-600 text-white shadow-md' : 'hover:bg-purple-50 hover:text-purple-600'}`}
             data-testid="salary-tab"
           >
             💵 Salaires
           </button>
           <button
             onClick={() => { setActiveTab('users'); setSidebarOpen(false); }}
-            className={`w-full text-left px-4 py-3 mb-2 rounded-lg font-semibold text-sm uppercase tracking-wider transition-colors ${activeTab === 'users' ? 'bg-primary text-white' : 'hover:bg-slate-100'}`}
+            className={`w-full text-left px-4 py-3 mb-2 rounded-lg font-semibold text-sm uppercase tracking-wider transition-all ${activeTab === 'users' ? 'bg-gradient-to-r from-pink-500 to-pink-600 text-white shadow-md' : 'hover:bg-pink-50 hover:text-pink-600'}`}
             data-testid="users-tab"
           >
             👥 Agents
           </button>
           <button
             onClick={() => { setActiveTab('machines'); setSidebarOpen(false); }}
-            className={`w-full text-left px-4 py-3 mb-2 rounded-lg font-semibold text-sm uppercase tracking-wider transition-colors ${activeTab === 'machines' ? 'bg-primary text-white' : 'hover:bg-slate-100'}`}
+            className={`w-full text-left px-4 py-3 mb-2 rounded-lg font-semibold text-sm uppercase tracking-wider transition-all ${activeTab === 'machines' ? 'bg-gradient-to-r from-teal-500 to-teal-600 text-white shadow-md' : 'hover:bg-teal-50 hover:text-teal-600'}`}
             data-testid="machines-tab"
           >
             🔧 Machines
@@ -170,24 +170,36 @@ export default function AdminDashboard({ user, onLogout }) {
 
         <div className="p-4 md:p-8">
           <div className="grid lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white border border-slate-200 p-6" data-testid="total-hours-card">
-            <p className="text-sm uppercase tracking-wider text-slate-600 mb-2">Heures Totales</p>
-            <p className="text-4xl font-heading font-bold text-primary">{getTotalHours()}h</p>
+          <div className="bg-gradient-to-br from-blue-500 to-blue-600 border-2 border-blue-400 p-6 shadow-lg hover:shadow-xl transition-shadow" data-testid="total-hours-card">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-sm uppercase tracking-wider text-white/90 font-semibold">Heures Totales</p>
+              <span className="text-3xl">⏰</span>
+            </div>
+            <p className="text-5xl font-heading font-bold text-white">{getTotalHours()}h</p>
           </div>
           
-          <div className="bg-white border border-slate-200 p-6" data-testid="month-hours-card">
-            <p className="text-sm uppercase tracking-wider text-slate-600 mb-2">Heures Ce Mois</p>
-            <p className="text-4xl font-heading font-bold text-secondary">{getMonthlyHours()}h</p>
+          <div className="bg-gradient-to-br from-orange-500 to-orange-600 border-2 border-orange-400 p-6 shadow-lg hover:shadow-xl transition-shadow" data-testid="month-hours-card">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-sm uppercase tracking-wider text-white/90 font-semibold">Heures Ce Mois</p>
+              <span className="text-3xl">📅</span>
+            </div>
+            <p className="text-5xl font-heading font-bold text-white">{getMonthlyHours()}h</p>
           </div>
           
-          <div className="bg-white border border-slate-200 p-6" data-testid="agents-card">
-            <p className="text-sm uppercase tracking-wider text-slate-600 mb-2">Agents Actifs</p>
-            <p className="text-4xl font-heading font-bold text-primary">{getActiveAgents()}</p>
+          <div className="bg-gradient-to-br from-purple-500 to-purple-600 border-2 border-purple-400 p-6 shadow-lg hover:shadow-xl transition-shadow" data-testid="agents-card">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-sm uppercase tracking-wider text-white/90 font-semibold">Agents Actifs</p>
+              <span className="text-3xl">👥</span>
+            </div>
+            <p className="text-5xl font-heading font-bold text-white">{getActiveAgents()}</p>
           </div>
           
-          <div className="bg-white border border-slate-200 p-6" data-testid="machines-card">
-            <p className="text-sm uppercase tracking-wider text-slate-600 mb-2">Machines</p>
-            <p className="text-4xl font-heading font-bold text-secondary">{machines.length}</p>
+          <div className="bg-gradient-to-br from-teal-500 to-teal-600 border-2 border-teal-400 p-6 shadow-lg hover:shadow-xl transition-shadow" data-testid="machines-card">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-sm uppercase tracking-wider text-white/90 font-semibold">Machines</p>
+              <span className="text-3xl">🔧</span>
+            </div>
+            <p className="text-5xl font-heading font-bold text-white">{machines.length}</p>
           </div>
           </div>
 

@@ -229,7 +229,7 @@ export default function AgentDashboard({ user, onLogout }) {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div className="flex items-center gap-4">
               <img 
-                src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
+                src="https://customer-assets.emergentagent.com/job_completion-hub-20/artifacts/8bve1ijy_1E42678A-DC10-4076-9445-DB16507ABC03.png"
                 alt="MainTech-Pro Logo"
                 className="h-16 md:h-20 lg:h-24"
               />

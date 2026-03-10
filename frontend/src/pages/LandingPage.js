@@ -54,13 +54,17 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
-        <div className="container mx-auto px-4 py-8">
+        <div className="w-full px-2 md:px-6 py-4">
           <div className="flex flex-col items-center">
-            <img 
-              src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
-              alt="MainTech-Pro Logo"
-              className="h-24 md:h-32 lg:h-40 mb-6"
-            />
+            {/* Logo grand format prenant toute la largeur */}
+            <div className="w-full mb-4">
+              <img 
+                src="https://customer-assets.emergentagent.com/job_completion-hub-20/artifacts/8bve1ijy_1E42678A-DC10-4076-9445-DB16507ABC03.png"
+                alt="MainTech-Pro Logo"
+                className="w-full h-auto object-contain"
+                style={{ maxHeight: '250px' }}
+              />
+            </div>
             
             <button 
               className="md:hidden text-primary p-2 mb-4"
@@ -76,7 +80,7 @@ export default function LandingPage() {
               </svg>
             </button>
 
-            <nav className={`${mobileMenuOpen ? 'flex' : 'hidden'} md:flex flex-col md:flex-row gap-1 md:gap-8 items-center w-full md:w-auto`}>
+            <nav className={`${mobileMenuOpen ? 'flex' : 'hidden'} md:flex flex-col md:flex-row gap-1 md:gap-6 lg:gap-10 items-center w-full md:w-auto justify-center flex-wrap`}>
               <a href="#accueil" onClick={() => setMobileMenuOpen(false)} className="text-sm uppercase font-semibold tracking-widest hover:text-primary transition-colors py-3 md:py-0 border-b-2 border-transparent hover:border-primary">Accueil</a>
               <a href="#apropos" onClick={() => setMobileMenuOpen(false)} className="text-sm uppercase font-semibold tracking-widest hover:text-primary transition-colors py-3 md:py-0 border-b-2 border-transparent hover:border-primary">À Propos</a>
               <a href="#services" onClick={() => setMobileMenuOpen(false)} className="text-sm uppercase font-semibold tracking-widest hover:text-primary transition-colors py-3 md:py-0 border-b-2 border-transparent hover:border-primary">Services</a>

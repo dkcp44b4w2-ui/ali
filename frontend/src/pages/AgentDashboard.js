@@ -6,7 +6,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { timesheetsAPI, machinesAPI, reportsAPI } from '@/utils/api';
-import { calculateHours, formatDate, getDayName } from '@/utils/helpers';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 export default function AgentDashboard({ user, onLogout }) {
@@ -17,10 +16,10 @@ export default function AgentDashboard({ user, onLogout }) {
   const [todayPunches, setTodayPunches] = useState([]);
   const [currentMachine, setCurrentMachine] = useState('');
   const [showMachineDialog, setShowMachineDialog] = useState(false);
-  const [newMachineName, setNewMachineName] = useState('');
   const [newMachineRef, setNewMachineRef] = useState('');
   const [editingPunch, setEditingPunch] = useState(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [isAbsent, setIsAbsent] = useState(false);
   
   const today = new Date().toISOString().split('T')[0];
 
@@ -36,51 +35,63 @@ export default function AgentDashboard({ user, onLogout }) {
         reportsAPI.getStats({ user_id: user.user_id })
       ]);
       
-      const filteredTimesheets = timesheetsRes.data.filter(t => {
-        const date = new Date(t.date);
-        return date.getDay() !== 6 && date.getDay() !== 0;
-      });
-      
-      setTimesheets(filteredTimesheets);
+      setTimesheets(timesheetsRes.data);
       setMachines(machinesRes.data);
       setStats(statsRes.data);
       
-      const todaySheet = filteredTimesheets.find(t => t.date === today);
-      if (todaySheet && todaySheet.punches) {
-        setTodayPunches(todaySheet.punches);
+      const todaySheet = timesheetsRes.data.find(t => t.date === today);
+      if (todaySheet) {
+        setTodayPunches(todaySheet.punches || []);
+        setIsAbsent(todaySheet.status === 'absent');
       }
     } catch (error) {
       toast.error('Erreur lors du chargement des données');
     }
   };
 
-  const handlePunch = async () => {
-    if (!currentMachine) {
+  const handleEntryPunch = async () => {
+    if (!currentMachine && !isAbsent) {
       toast.error('Veuillez sélectionner une machine');
       return;
     }
 
     const now = new Date();
     const time = now.toTimeString().slice(0, 5);
-    const isEntry = todayPunches.length === 0 || todayPunches[todayPunches.length - 1].type === 'sortie';
-    const punchType = isEntry ? 'entree' : 'sortie';
-    
-    const newPunch = { time, type: punchType };
+    const newPunch = { time, type: 'entree' };
     const updatedPunches = [...todayPunches, newPunch];
+    
+    await savePunch(updatedPunches);
+  };
+
+  const handleExitPunch = async () => {
+    if (!currentMachine && !isAbsent) {
+      toast.error('Veuillez sélectionner une machine');
+      return;
+    }
+
+    const now = new Date();
+    const time = now.toTimeString().slice(0, 5);
+    const newPunch = { time, type: 'sortie' };
+    const updatedPunches = [...todayPunches, newPunch];
+    
+    await savePunch(updatedPunches);
+  };
+
+  const savePunch = async (updatedPunches) => {
     setTodayPunches(updatedPunches);
 
-    const firstEntry = updatedPunches.find(p => p.type === 'entree')?.time || time;
+    const firstEntry = updatedPunches.find(p => p.type === 'entree')?.time || '07:00';
     const lastExit = updatedPunches.filter(p => p.type === 'sortie').slice(-1)[0]?.time;
     
     let hoursWorked = 0;
     let pauseDuration = 0;
 
-    if (lastExit) {
+    if (lastExit && !isAbsent) {
       const [startH, startM] = firstEntry.split(':').map(Number);
       const [endH, endM] = lastExit.split(':').map(Number);
       const totalMinutes = (endH * 60 + endM) - (startH * 60 + startM);
       
-      for (let i = 0; i < updatedPunches.length - 1; i += 2) {
+      for (let i = 0; i < updatedPunches.length - 1; i++) {
         if (updatedPunches[i].type === 'sortie' && updatedPunches[i + 1]?.type === 'entree') {
           const [exitH, exitM] = updatedPunches[i].time.split(':').map(Number);
           const [entryH, entryM] = updatedPunches[i + 1].time.split(':').map(Number);
@@ -100,10 +111,10 @@ export default function AgentDashboard({ user, onLogout }) {
         user_name: user.name,
         date: today,
         arrival_time: firstEntry,
-        departure_time: lastExit || time,
-        pause_duration: Math.round(pauseDuration),
-        machine_ref: currentMachine,
-        status: 'present',
+        departure_time: lastExit || firstEntry,
+        pause_duration: pauseDuration,
+        machine_ref: currentMachine || '',
+        status: isAbsent ? 'absent' : 'present',
         punches: updatedPunches
       };
 
@@ -113,97 +124,96 @@ export default function AgentDashboard({ user, onLogout }) {
         await timesheetsAPI.create(payload);
       }
 
-      toast.success(`${punchType === 'entree' ? '🟢 Entrée' : '🔴 Sortie'} pointée à ${time}`);
+      toast.success('Pointage enregistré !');
       fetchData();
     } catch (error) {
-      toast.error('Erreur lors du pointage');
-      setTodayPunches(todayPunches);
+      toast.error('Erreur lors de l\'enregistrement');
+      console.error(error);
+    }
+  };
+
+  const handleAbsenceToggle = async () => {
+    const newAbsenceStatus = !isAbsent;
+    setIsAbsent(newAbsenceStatus);
+
+    try {
+      const existing = await timesheetsAPI.getAll({ user_id: user.user_id });
+      const todaySheet = existing.data.find(t => t.date === today);
+
+      const payload = {
+        user_id: user.user_id,
+        user_name: user.name,
+        date: today,
+        arrival_time: '00:00',
+        departure_time: '00:00',
+        pause_duration: 0,
+        machine_ref: '',
+        status: newAbsenceStatus ? 'absent' : 'present',
+        punches: []
+      };
+
+      if (todaySheet) {
+        await timesheetsAPI.update(todaySheet.id, payload);
+      } else {
+        await timesheetsAPI.create(payload);
+      }
+
+      if (newAbsenceStatus) {
+        setTodayPunches([]);
+        setCurrentMachine('');
+      }
+
+      toast.success(newAbsenceStatus ? 'Absence déclarée' : 'Absence annulée');
+      fetchData();
+    } catch (error) {
+      toast.error('Erreur lors de la déclaration d\'absence');
     }
   };
 
   const handleAddMachine = async () => {
-    if (!newMachineName || !newMachineRef) {
-      toast.error('Veuillez remplir tous les champs');
+    if (!newMachineRef.trim()) {
+      toast.error('Veuillez entrer une référence');
       return;
     }
 
     try {
-      const result = await machinesAPI.create({
-        name: newMachineName,
-        ref: newMachineRef
-      });
+      await machinesAPI.create({ ref: newMachineRef });
       toast.success('Machine ajoutée !');
-      setNewMachineName('');
       setNewMachineRef('');
       setShowMachineDialog(false);
       fetchData();
-      setCurrentMachine(result.data.ref);
     } catch (error) {
-      toast.error('Erreur lors de l\'ajout de la machine');
+      toast.error('Erreur lors de l\'ajout');
     }
   };
 
-  const handleEditTimesheet = async (timesheet) => {
-    setEditingPunch(timesheet);
+  const handleDeletePunch = async (index) => {
+    if (window.confirm('Supprimer ce pointage ?')) {
+      const updatedPunches = todayPunches.filter((_, i) => i !== index);
+      await savePunch(updatedPunches);
+    }
+  };
+
+  const handleEditPunch = (punch, index) => {
+    setEditingPunch({ ...punch, index });
     setEditDialogOpen(true);
   };
 
-  const handleSaveEdit = async (updates) => {
-    try {
-      await timesheetsAPI.update(editingPunch.id, updates);
-      toast.success('Pointage modifié !');
-      setEditDialogOpen(false);
-      setEditingPunch(null);
-      fetchData();
-    } catch (error) {
-      toast.error('Erreur lors de la modification');
+  const saveEditedPunch = async () => {
+    if (!editingPunch.time) {
+      toast.error('Veuillez entrer une heure valide');
+      return;
     }
-  };
 
-  const getNextAction = () => {
-    if (todayPunches.length === 0) return 'entree';
-    return todayPunches[todayPunches.length - 1].type === 'sortie' ? 'entree' : 'sortie';
-  };
+    const updatedPunches = [...todayPunches];
+    updatedPunches[editingPunch.index] = {
+      time: editingPunch.time,
+      type: editingPunch.type
+    };
 
-  const calculateTodayHours = () => {
-    if (todayPunches.length === 0) return 0;
-    
-    const entries = todayPunches.filter(p => p.type === 'entree');
-    const exits = todayPunches.filter(p => p.type === 'sortie');
-    
-    if (entries.length === 0) return 0;
-    
-    const firstEntry = entries[0].time;
-    const lastExit = exits.length > 0 ? exits[exits.length - 1].time : null;
-    
-    if (!lastExit) return 0;
-    
-    const [startH, startM] = firstEntry.split(':').map(Number);
-    const [endH, endM] = lastExit.split(':').map(Number);
-    const totalMinutes = (endH * 60 + endM) - (startH * 60 + startM);
-    
-    let pauseMinutes = 0;
-    for (let i = 0; i < todayPunches.length - 1; i++) {
-      if (todayPunches[i].type === 'sortie' && todayPunches[i + 1]?.type === 'entree') {
-        const [exitH, exitM] = todayPunches[i].time.split(':').map(Number);
-        const [entryH, entryM] = todayPunches[i + 1].time.split(':').map(Number);
-        pauseMinutes += (entryH * 60 + entryM) - (exitH * 60 + exitM);
-      }
-    }
-    
-    return ((totalMinutes - pauseMinutes) / 60).toFixed(2);
-  };
-
-  const handleDelete = async (id) => {
-    if (window.confirm('Supprimer ce pointage ?')) {
-      try {
-        await timesheetsAPI.delete(id);
-        toast.success('Pointage supprimé !');
-        fetchData();
-      } catch (error) {
-        toast.error('Erreur lors de la suppression');
-      }
-    }
+    await savePunch(updatedPunches);
+    setEditDialogOpen(false);
+    setEditingPunch(null);
   };
 
   const getWeeklyTotal = () => {
@@ -222,9 +232,16 @@ export default function AgentDashboard({ user, onLogout }) {
     return monthTimesheets.reduce((sum, t) => sum + t.hours_worked, 0).toFixed(2);
   };
 
+  const getChartData = () => {
+    return timesheets.slice(-7).map(t => ({
+      date: new Date(t.date).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }),
+      heures: parseFloat(t.hours_worked)
+    }));
+  };
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
-      <header className="glassmorphism border-b-[3px] border-primary">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-orange-50">
+      <header className="bg-white border-b-4 border-gradient-to-r from-blue-500 to-orange-500 shadow-lg">
         <div className="container mx-auto px-4 py-6">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div className="flex items-center gap-4">
@@ -234,22 +251,22 @@ export default function AgentDashboard({ user, onLogout }) {
                 className="h-16 md:h-20 lg:h-24"
               />
               <div>
-                <p className="text-sm text-slate-600">Agent de Maintenance</p>
-                <p className="text-xl font-bold" data-testid="user-name">{user.name}</p>
+                <p className="text-sm text-slate-600 font-semibold">Agent de Maintenance</p>
+                <p className="text-xl font-bold text-blue-900" data-testid="user-name">{user.name}</p>
               </div>
             </div>
             <div className="flex gap-4">
               <Button
                 onClick={() => navigate('/')}
                 variant="ghost"
-                className="text-sm uppercase font-bold"
+                className="text-sm uppercase font-bold hover:text-blue-600"
                 data-testid="home-button"
               >
-                Site Web
+                🏠 Site Web
               </Button>
               <Button
                 onClick={onLogout}
-                className="bg-slate-600 hover:bg-slate-700 text-white uppercase tracking-wider font-bold text-sm h-10 px-6"
+                className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white uppercase tracking-wider font-bold text-sm h-10 px-6"
                 data-testid="logout-button"
               >
                 Déconnexion
@@ -260,224 +277,257 @@ export default function AgentDashboard({ user, onLogout }) {
       </header>
 
       <div className="container mx-auto px-4 py-8">
-        <div className="grid lg:grid-cols-3 gap-8 mb-8">
-          <div className="lg:col-span-2 bg-white border-2 border-primary/20 p-8 shadow-lg">
-            <h2 className="text-3xl font-heading font-bold uppercase mb-8 text-primary flex items-center gap-3">
+        {/* Stats Cards avec couleurs */}
+        <div className="grid md:grid-cols-3 gap-6 mb-8">
+          <div className="bg-gradient-to-br from-blue-500 to-blue-600 p-6 shadow-xl hover:shadow-2xl transition-shadow border-2 border-blue-400">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-sm uppercase tracking-wider text-white/90 font-semibold">Total Heures</p>
+              <span className="text-3xl">⏰</span>
+            </div>
+            <p className="text-5xl font-heading font-bold text-white">{stats?.total_hours || 0}h</p>
+          </div>
+
+          <div className="bg-gradient-to-br from-orange-500 to-orange-600 p-6 shadow-xl hover:shadow-2xl transition-shadow border-2 border-orange-400">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-sm uppercase tracking-wider text-white/90 font-semibold">Cette Semaine</p>
+              <span className="text-3xl">📅</span>
+            </div>
+            <p className="text-5xl font-heading font-bold text-white">{getWeeklyTotal()}h</p>
+          </div>
+
+          <div className="bg-gradient-to-br from-green-500 to-green-600 p-6 shadow-xl hover:shadow-2xl transition-shadow border-2 border-green-400">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-sm uppercase tracking-wider text-white/90 font-semibold">Ce Mois</p>
+              <span className="text-3xl">📊</span>
+            </div>
+            <p className="text-5xl font-heading font-bold text-white">{getMonthlyTotal()}h</p>
+          </div>
+        </div>
+
+        <div className="grid lg:grid-cols-2 gap-8 mb-8">
+          {/* Pointeuse avec couleurs */}
+          <div className="bg-white border-2 border-blue-200 p-8 shadow-xl">
+            <h2 className="text-3xl font-heading font-bold uppercase mb-8 text-blue-600 flex items-center gap-3">
               <span className="text-4xl">⏱️</span>
               Pointeuse
             </h2>
             
             <div className="space-y-6">
-              <div className="bg-blue-50 p-4 border-l-4 border-blue-500">
-                <div className="flex justify-between items-center mb-2">
-                  <label className="block text-sm font-bold uppercase tracking-wider">🔧 Machine (Référence)</label>
-                  <Button
-                    type="button"
-                    onClick={() => setShowMachineDialog(true)}
-                    variant="outline"
-                    size="sm"
-                    className="text-xs"
-                    data-testid="add-machine-button"
-                  >
-                    + Nouvelle Machine
-                  </Button>
-                </div>
-                <div className="flex gap-2">
-                  <Select 
-                    value={currentMachine} 
-                    onValueChange={setCurrentMachine}
-                    className="flex-1"
-                  >
-                    <SelectTrigger className="h-14 border-2 text-lg" data-testid="machine-select">
-                      <SelectValue placeholder="Sélectionner une référence" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {machines.map(m => (
-                        <SelectItem key={m.id} value={m.ref}>{m.ref}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {currentMachine && (
-                    <Button
-                      type="button"
-                      onClick={async () => {
-                        if (window.confirm(`Supprimer la machine ${currentMachine} ?`)) {
-                          try {
-                            const machineToDelete = machines.find(m => m.ref === currentMachine);
-                            if (machineToDelete) {
-                              await machinesAPI.delete(machineToDelete.id);
-                              toast.success('Machine supprimée !');
-                              setCurrentMachine('');
-                              fetchData();
+              {/* Option Absence */}
+              <div className="bg-red-50 p-4 border-l-4 border-red-500">
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isAbsent}
+                    onChange={handleAbsenceToggle}
+                    className="w-5 h-5"
+                    data-testid="absence-checkbox"
+                  />
+                  <span className="font-bold text-red-700 uppercase">🚫 Déclarer une Absence</span>
+                </label>
+              </div>
+
+              {!isAbsent && (
+                <>
+                  {/* Sélection Machine */}
+                  <div className="bg-blue-50 p-4 border-l-4 border-blue-500">
+                    <div className="flex justify-between items-center mb-2">
+                      <label className="block text-sm font-bold uppercase tracking-wider text-blue-900">🔧 Machine (Référence)</label>
+                      <Button
+                        type="button"
+                        onClick={() => setShowMachineDialog(true)}
+                        variant="outline"
+                        size="sm"
+                        className="text-xs bg-blue-100 hover:bg-blue-200"
+                        data-testid="add-machine-button"
+                      >
+                        + Machine
+                      </Button>
+                    </div>
+                    <div className="flex gap-2">
+                      <Select 
+                        value={currentMachine} 
+                        onValueChange={setCurrentMachine}
+                        className="flex-1"
+                      >
+                        <SelectTrigger className="h-14 border-2 text-lg bg-white" data-testid="machine-select">
+                          <SelectValue placeholder="Sélectionner une référence" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {machines.map(m => (
+                            <SelectItem key={m.id} value={m.ref}>{m.ref}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {currentMachine && (
+                        <Button
+                          type="button"
+                          onClick={async () => {
+                            if (window.confirm(`Supprimer la machine ${currentMachine} ?`)) {
+                              try {
+                                const machineToDelete = machines.find(m => m.ref === currentMachine);
+                                if (machineToDelete) {
+                                  await machinesAPI.delete(machineToDelete.id);
+                                  toast.success('Machine supprimée !');
+                                  setCurrentMachine('');
+                                  fetchData();
+                                }
+                              } catch (error) {
+                                toast.error('Erreur');
+                              }
                             }
-                          } catch (error) {
-                            toast.error('Erreur lors de la suppression');
-                          }
-                        }
-                      }}
-                      variant="destructive"
-                      size="sm"
-                      className="h-14 px-4"
-                      data-testid="delete-current-machine-button"
-                    >
-                      🗑️
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              <div className="text-center py-8">
-                <p className="text-sm uppercase tracking-wider text-slate-600 mb-4">Date: {new Date().toLocaleDateString('fr-FR')}</p>
-                
-                <Button
-                  type="button"
-                  onClick={handlePunch}
-                  disabled={!currentMachine}
-                  className={`w-full text-2xl font-bold h-32 shadow-2xl transition-all ${
-                    getNextAction() === 'entree' 
-                      ? 'bg-green-600 hover:bg-green-700 text-white' 
-                      : 'bg-red-600 hover:bg-red-700 text-white'
-                  } disabled:bg-gray-300`}
-                  data-testid="punch-button"
-                >
-                  {getNextAction() === 'entree' ? '🟢 POINTER ENTRÉE' : '🔴 POINTER SORTIE'}
-                </Button>
-              </div>
-
-              {todayPunches.length > 0 && (
-                <div className="space-y-4">
-                  <div className="p-6 bg-gradient-to-r from-primary/20 to-secondary/20 border-2 border-primary">
-                    <div className="text-center">
-                      <p className="text-sm font-bold uppercase tracking-wider mb-2">⏱️ Heures Travaillées Aujourd'hui</p>
-                      <p className="text-6xl font-heading font-bold text-primary">
-                        {calculateTodayHours()}h
-                      </p>
+                          }}
+                          variant="destructive"
+                          size="sm"
+                          className="h-14 px-4"
+                          data-testid="delete-current-machine-button"
+                        >
+                          🗑️
+                        </Button>
+                      )}
                     </div>
                   </div>
 
-                  <div className="bg-slate-50 p-4 border border-slate-200">
-                    <p className="text-sm font-bold uppercase tracking-wider mb-3">📋 Pointages du jour</p>
-                    <div className="space-y-2">
-                      {todayPunches.map((punch, idx) => (
-                        <div key={idx} className={`flex items-center justify-between p-2 ${
-                          punch.type === 'entree' ? 'bg-green-100' : 'bg-red-100'
-                        }`}>
-                          <span className="font-bold">
-                            {punch.type === 'entree' ? '🟢 Entrée' : '🔴 Sortie'}
-                          </span>
-                          <span className="text-xl font-heading font-bold">
-                            {punch.time}
-                          </span>
+                  {/* Boutons Entrée et Sortie */}
+                  <div className="text-center py-6">
+                    <p className="text-sm uppercase tracking-wider text-slate-600 mb-6 font-semibold">📅 {new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <Button
+                        type="button"
+                        onClick={handleEntryPunch}
+                        disabled={!currentMachine}
+                        className="text-xl font-bold h-24 shadow-xl bg-gradient-to-br from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white disabled:bg-gray-300 disabled:from-gray-300 disabled:to-gray-400"
+                        data-testid="entry-button"
+                      >
+                        <div className="flex flex-col items-center gap-2">
+                          <span className="text-3xl">🟢</span>
+                          <span>ENTRÉE</span>
                         </div>
-                      ))}
+                      </Button>
+
+                      <Button
+                        type="button"
+                        onClick={handleExitPunch}
+                        disabled={!currentMachine}
+                        className="text-xl font-bold h-24 shadow-xl bg-gradient-to-br from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white disabled:bg-gray-300 disabled:from-gray-300 disabled:to-gray-400"
+                        data-testid="exit-button"
+                      >
+                        <div className="flex flex-col items-center gap-2">
+                          <span className="text-3xl">🔴</span>
+                          <span>SORTIE</span>
+                        </div>
+                      </Button>
                     </div>
+                  </div>
+                </>
+              )}
+
+              {/* Liste des pointages du jour avec modification/suppression */}
+              {todayPunches.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="font-bold text-lg text-blue-900 uppercase">Pointages du Jour</h3>
+                  <div className="space-y-2">
+                    {todayPunches.map((punch, index) => (
+                      <div 
+                        key={index}
+                        className={`flex items-center justify-between p-3 border-2 ${
+                          punch.type === 'entree' ? 'bg-green-50 border-green-300' : 'bg-red-50 border-red-300'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="text-2xl">{punch.type === 'entree' ? '🟢' : '🔴'}</span>
+                          <div>
+                            <p className="font-bold text-lg">{punch.time}</p>
+                            <p className="text-xs uppercase">{punch.type === 'entree' ? 'Entrée' : 'Sortie'}</p>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleEditPunch(punch, index)}
+                            className="bg-blue-100 hover:bg-blue-200"
+                          >
+                            ✏️ Modifier
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => handleDeletePunch(index)}
+                          >
+                            🗑️
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
-
-              {todayPunches.length === 0 && (
-                <div className="text-center py-8 text-slate-400">
-                  <p className="text-sm">Aucun pointage aujourd'hui</p>
-                  <p className="text-sm">Sélectionnez une machine et cliquez pour pointer</p>
-                </div>
-              )}
             </div>
           </div>
 
-          <div className="space-y-6">
-            <div className="bg-white border border-slate-200 p-6" data-testid="total-hours-card">
-              <p className="text-sm uppercase tracking-wider text-slate-600 mb-2">Heures Totales</p>
-              <p className="text-4xl font-heading font-bold text-primary">{stats?.total_hours || 0}h</p>
-            </div>
-            
-            <div className="bg-white border border-slate-200 p-6" data-testid="week-hours-card">
-              <p className="text-sm uppercase tracking-wider text-slate-600 mb-2">Cette Semaine</p>
-              <p className="text-4xl font-heading font-bold text-secondary">{getWeeklyTotal()}h</p>
-            </div>
-            
-            <div className="bg-white border border-slate-200 p-6" data-testid="month-hours-card">
-              <p className="text-sm uppercase tracking-wider text-slate-600 mb-2">Ce Mois</p>
-              <p className="text-4xl font-heading font-bold text-primary">{getMonthlyTotal()}h</p>
-            </div>
+          {/* Graphique avec couleurs */}
+          <div className="bg-white border-2 border-orange-200 p-8 shadow-xl">
+            <h2 className="text-2xl font-heading font-bold uppercase mb-6 text-orange-600">📈 Activité des 7 derniers jours</h2>
+            {getChartData().length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={getChartData()}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="date" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Bar dataKey="heures" fill="#FF6F00" name="Heures travaillées" />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <p className="text-center text-slate-500 py-12">Aucune donnée disponible</p>
+            )}
           </div>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-8">
-
-          <div className="bg-white border border-slate-200 p-8">
-            <h2 className="text-2xl font-heading font-bold uppercase mb-6">Évolution (7 derniers jours)</h2>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={timesheets.slice(0, 7).reverse().map(t => ({
-                date: formatDate(t.date),
-                heures: t.hours_worked
-              }))}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="date" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="heures" fill="#0056D2" name="Heures" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="mt-8 bg-white border border-slate-200 p-8">
-          <h2 className="text-2xl font-heading font-bold uppercase mb-6">Historique des Pointages</h2>
-          
+        {/* Historique des pointages */}
+        <div className="bg-white border-2 border-purple-200 p-8 shadow-xl">
+          <h2 className="text-2xl font-heading font-bold uppercase mb-6 text-purple-600">📋 Historique des Pointages</h2>
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead>
-                <tr className="border-b-2 border-slate-200">
-                  <th className="text-left py-3 px-4 text-sm uppercase font-bold">Date</th>
-                  <th className="text-left py-3 px-4 text-sm uppercase font-bold">Jour</th>
-                  <th className="text-left py-3 px-4 text-sm uppercase font-bold">Statut</th>
-                  <th className="text-left py-3 px-4 text-sm uppercase font-bold">Heures</th>
-                  <th className="text-left py-3 px-4 text-sm uppercase font-bold">Machine</th>
-                  <th className="text-right py-3 px-4 text-sm uppercase font-bold">Actions</th>
+              <thead className="bg-gradient-to-r from-purple-500 to-purple-600 text-white">
+                <tr>
+                  <th className="p-3 text-left">Date</th>
+                  <th className="p-3 text-left">Statut</th>
+                  <th className="p-3 text-left">Arrivée</th>
+                  <th className="p-3 text-left">Départ</th>
+                  <th className="p-3 text-left">Pause</th>
+                  <th className="p-3 text-left">Heures</th>
+                  <th className="p-3 text-left">Machine</th>
                 </tr>
               </thead>
               <tbody>
-                {timesheets.length === 0 ? (
-                  <tr>
-                    <td colSpan="6" className="text-center py-8 text-slate-600">
-                      Aucun pointage enregistré
+                {timesheets.slice(0, 10).map((ts, idx) => (
+                  <tr key={ts.id} className={idx % 2 === 0 ? 'bg-purple-50' : 'bg-white'}>
+                    <td className="p-3 font-semibold">{new Date(ts.date).toLocaleDateString('fr-FR')}</td>
+                    <td className="p-3">
+                      <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                        ts.status === 'present' ? 'bg-green-200 text-green-800' : 'bg-red-200 text-red-800'
+                      }`}>
+                        {ts.status === 'present' ? '✅ Présent' : '🚫 Absent'}
+                      </span>
                     </td>
+                    <td className="p-3">{ts.arrival_time}</td>
+                    <td className="p-3">{ts.departure_time}</td>
+                    <td className="p-3">{ts.pause_duration} min</td>
+                    <td className="p-3 font-bold text-blue-600">{ts.hours_worked}h</td>
+                    <td className="p-3"><code className="bg-slate-100 px-2 py-1">{ts.machine_ref}</code></td>
                   </tr>
-                ) : (
-                  timesheets.map(t => (
-                    <tr key={t.id} className="border-b border-slate-200 hover:bg-slate-50" data-testid={`timesheet-row-${t.id}`}>
-                      <td className="py-3 px-4">{formatDate(t.date)}</td>
-                      <td className="py-3 px-4 capitalize">{getDayName(t.date)}</td>
-                      <td className="py-3 px-4">
-                        <span className={`px-2 py-1 text-xs uppercase font-bold ${
-                          t.status === 'present' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                        }`}>
-                          {t.status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 font-bold">{t.hours_worked}h</td>
-                      <td className="py-3 px-4">{t.machine_ref || '-'}</td>
-                      <td className="py-3 px-4 text-right">
-                        <Button
-                          onClick={() => handleEditTimesheet(t)}
-                          variant="ghost"
-                          size="sm"
-                          className="text-primary hover:text-primary/80"
-                          data-testid={`edit-timesheet-${t.id}`}
-                        >
-                          ✏️ Modifier
-                        </Button>
-                      </td>
-                    </tr>
-                  ))
-                )}
+                ))}
               </tbody>
             </table>
           </div>
         </div>
       </div>
 
+      {/* Dialog Ajouter Machine */}
       <Dialog open={showMachineDialog} onOpenChange={setShowMachineDialog}>
         <DialogContent>
           <DialogHeader>
@@ -485,16 +535,7 @@ export default function AgentDashboard({ user, onLogout }) {
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-bold mb-2">Nom de la Machine *</label>
-              <Input
-                value={newMachineName}
-                onChange={(e) => setNewMachineName(e.target.value)}
-                placeholder="ex: Robot Fanuc R-2000iB"
-                data-testid="new-machine-name-input"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-bold mb-2">Référence *</label>
+              <label className="block text-sm font-bold mb-2">Référence Machine *</label>
               <Input
                 value={newMachineRef}
                 onChange={(e) => setNewMachineRef(e.target.value)}
@@ -503,137 +544,58 @@ export default function AgentDashboard({ user, onLogout }) {
               />
             </div>
             <div className="flex gap-4">
-              <Button
-                onClick={handleAddMachine}
-                className="flex-1 bg-secondary hover:bg-secondary/90"
-                data-testid="save-new-machine-button"
-              >
-                Ajouter
-              </Button>
-              <Button
-                onClick={() => {
-                  setShowMachineDialog(false);
-                  setNewMachineName('');
-                  setNewMachineRef('');
-                }}
-                variant="outline"
-                className="flex-1"
-              >
-                Annuler
-              </Button>
+              <Button onClick={handleAddMachine} className="flex-1">Ajouter</Button>
+              <Button variant="outline" onClick={() => {
+                setShowMachineDialog(false);
+                setNewMachineRef('');
+              }} className="flex-1">Annuler</Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
 
+      {/* Dialog Modifier Pointage */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Modifier le Pointage</DialogTitle>
           </DialogHeader>
           {editingPunch && (
-            <EditTimesheetForm
-              timesheet={editingPunch}
-              machines={machines}
-              onSave={handleSaveEdit}
-              onCancel={() => {
-                setEditDialogOpen(false);
-                setEditingPunch(null);
-              }}
-            />
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-bold mb-2">Type</label>
+                <Select 
+                  value={editingPunch.type} 
+                  onValueChange={(val) => setEditingPunch({...editingPunch, type: val})}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="entree">🟢 Entrée</SelectItem>
+                    <SelectItem value="sortie">🔴 Sortie</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="block text-sm font-bold mb-2">Heure</label>
+                <Input
+                  type="time"
+                  value={editingPunch.time}
+                  onChange={(e) => setEditingPunch({...editingPunch, time: e.target.value})}
+                />
+              </div>
+              <div className="flex gap-4">
+                <Button onClick={saveEditedPunch} className="flex-1">Enregistrer</Button>
+                <Button variant="outline" onClick={() => {
+                  setEditDialogOpen(false);
+                  setEditingPunch(null);
+                }} className="flex-1">Annuler</Button>
+              </div>
+            </div>
           )}
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-function EditTimesheetForm({ timesheet, machines, onSave, onCancel }) {
-  const [formData, setFormData] = useState({
-    arrival_time: timesheet.arrival_time,
-    departure_time: timesheet.departure_time,
-    pause_duration: timesheet.pause_duration,
-    machine_ref: timesheet.machine_ref,
-    status: timesheet.status
-  });
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onSave(formData);
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <label className="block text-sm font-bold mb-2">Statut</label>
-        <Select value={formData.status} onValueChange={(value) => setFormData({ ...formData, status: value })}>
-          <SelectTrigger data-testid="edit-status-select">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="present">Présent</SelectItem>
-            <SelectItem value="absent">Absent</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {formData.status === 'present' && (
-        <>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-bold mb-2">Arrivée</label>
-              <Input
-                type="time"
-                value={formData.arrival_time}
-                onChange={(e) => setFormData({ ...formData, arrival_time: e.target.value })}
-                data-testid="edit-arrival-input"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-bold mb-2">Départ</label>
-              <Input
-                type="time"
-                value={formData.departure_time}
-                onChange={(e) => setFormData({ ...formData, departure_time: e.target.value })}
-                data-testid="edit-departure-input"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-bold mb-2">Pause (minutes)</label>
-            <Input
-              type="number"
-              value={formData.pause_duration}
-              onChange={(e) => setFormData({ ...formData, pause_duration: parseInt(e.target.value) })}
-              data-testid="edit-pause-input"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-bold mb-2">Machine</label>
-            <Select value={formData.machine_ref} onValueChange={(value) => setFormData({ ...formData, machine_ref: value })}>
-              <SelectTrigger data-testid="edit-machine-select">
-                <SelectValue placeholder="Sélectionner" />
-              </SelectTrigger>
-              <SelectContent>
-                {machines.map(m => (
-                  <SelectItem key={m.id} value={m.ref}>{m.name} ({m.ref})</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </>
-      )}
-
-      <div className="flex gap-4">
-        <Button type="submit" className="flex-1 bg-secondary hover:bg-secondary/90" data-testid="save-edit-button">
-          Sauvegarder
-        </Button>
-        <Button type="button" variant="outline" onClick={onCancel} className="flex-1">
-          Annuler
-        </Button>
-      </div>
-    </form>
   );
 }

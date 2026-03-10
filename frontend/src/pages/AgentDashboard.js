@@ -534,46 +534,30 @@ export default function AgentDashboard({ user, onLogout }) {
               </div>
 
               {/* Boutons Entrée et Sortie pour la date sélectionnée */}
-              <div>
-                {/* Indicateur du prochain pointage attendu */}
-                <div className="mb-4 p-3 bg-yellow-50 border-l-4 border-yellow-500">
-                  <p className="text-sm font-bold text-yellow-900">
-                    ⚡ Prochain pointage attendu : 
-                    <span className={`ml-2 px-3 py-1 rounded-full ${
-                      getNextExpectedPunch(selectedDatePunches) === 'entree' 
-                        ? 'bg-green-200 text-green-800' 
-                        : 'bg-red-200 text-red-800'
-                    }`}>
-                      {getNextExpectedPunch(selectedDatePunches) === 'entree' ? '🟢 ENTRÉE' : '🔴 SORTIE'}
-                    </span>
-                  </p>
-                </div>
+              <div className="grid grid-cols-2 gap-4">
+                <Button
+                  type="button"
+                  onClick={() => handleSelectedDateEntryPunch()}
+                  disabled={!currentMachine || getNextExpectedPunch(selectedDatePunches) !== 'entree'}
+                  className="text-xl font-bold h-24 shadow-xl bg-gradient-to-br from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white disabled:bg-gray-300 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <div className="flex flex-col items-center gap-2">
+                    <span className="text-3xl">🟢</span>
+                    <span>ENTRÉE</span>
+                  </div>
+                </Button>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <Button
-                    type="button"
-                    onClick={() => handleSelectedDateEntryPunch()}
-                    disabled={!currentMachine || getNextExpectedPunch(selectedDatePunches) !== 'entree'}
-                    className="text-xl font-bold h-24 shadow-xl bg-gradient-to-br from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white disabled:bg-gray-300 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <div className="flex flex-col items-center gap-2">
-                      <span className="text-3xl">🟢</span>
-                      <span>ENTRÉE</span>
-                    </div>
-                  </Button>
-
-                  <Button
-                    type="button"
-                    onClick={() => handleSelectedDateExitPunch()}
-                    disabled={!currentMachine || getNextExpectedPunch(selectedDatePunches) !== 'sortie'}
-                    className="text-xl font-bold h-24 shadow-xl bg-gradient-to-br from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white disabled:bg-gray-300 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <div className="flex flex-col items-center gap-2">
-                      <span className="text-3xl">🔴</span>
-                      <span>SORTIE</span>
-                    </div>
-                  </Button>
-                </div>
+                <Button
+                  type="button"
+                  onClick={() => handleSelectedDateExitPunch()}
+                  disabled={!currentMachine || getNextExpectedPunch(selectedDatePunches) !== 'sortie'}
+                  className="text-xl font-bold h-24 shadow-xl bg-gradient-to-br from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white disabled:bg-gray-300 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <div className="flex flex-col items-center gap-2">
+                    <span className="text-3xl">🔴</span>
+                    <span>SORTIE</span>
+                  </div>
+                </Button>
               </div>
 
               {/* Liste des pointages de la date sélectionnée */}
@@ -716,21 +700,7 @@ export default function AgentDashboard({ user, onLogout }) {
 
                   {/* Boutons Entrée et Sortie */}
                   <div className="text-center py-6">
-                    <p className="text-sm uppercase tracking-wider text-slate-600 mb-4 font-semibold">📅 {new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
-                    
-                    {/* Indicateur du prochain pointage attendu */}
-                    <div className="mb-4 p-3 bg-yellow-50 border-l-4 border-yellow-500">
-                      <p className="text-sm font-bold text-yellow-900">
-                        ⚡ Prochain pointage attendu : 
-                        <span className={`ml-2 px-3 py-1 rounded-full ${
-                          getNextExpectedPunch(todayPunches) === 'entree' 
-                            ? 'bg-green-200 text-green-800' 
-                            : 'bg-red-200 text-red-800'
-                        }`}>
-                          {getNextExpectedPunch(todayPunches) === 'entree' ? '🟢 ENTRÉE' : '🔴 SORTIE'}
-                        </span>
-                      </p>
-                    </div>
+                    <p className="text-sm uppercase tracking-wider text-slate-600 mb-6 font-semibold">📅 {new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
                     
                     <div className="grid grid-cols-2 gap-4">
                       <Button

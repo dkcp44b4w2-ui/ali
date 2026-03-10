@@ -53,19 +53,17 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
-      <header className="glassmorphism border-b-[3px] border-primary sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-6">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center">
-              <img 
-                src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
-                alt="MainTech-Pro Logo"
-                className="h-16 md:h-20 lg:h-28"
-              />
-            </div>
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+        <div className="container mx-auto px-4 py-8">
+          <div className="flex flex-col items-center">
+            <img 
+              src="https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png"
+              alt="MainTech-Pro Logo"
+              className="h-24 md:h-32 lg:h-40 mb-6"
+            />
             
             <button 
-              className="md:hidden text-primary p-2"
+              className="md:hidden text-primary p-2 mb-4"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Menu"
             >
@@ -78,40 +76,20 @@ export default function LandingPage() {
               </svg>
             </button>
 
-            <nav className="hidden md:flex gap-8 items-center">
-              <a href="#accueil" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Accueil</a>
-              <a href="#apropos" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">À Propos</a>
-              <a href="#services" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Services</a>
-              <a href="#clients" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Clients</a>
-              <a href="#faq" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">FAQ</a>
-              <a href="#actualites" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Actualités</a>
-              <a href="#contact" className="text-sm uppercase font-bold tracking-wider hover:text-secondary transition-colors">Contact</a>
+            <nav className={`${mobileMenuOpen ? 'flex' : 'hidden'} md:flex flex-col md:flex-row gap-1 md:gap-8 items-center w-full md:w-auto`}>
+              <a href="#accueil" onClick={() => setMobileMenuOpen(false)} className="text-sm uppercase font-semibold tracking-widest hover:text-primary transition-colors py-3 md:py-0 border-b-2 border-transparent hover:border-primary">Accueil</a>
+              <a href="#apropos" onClick={() => setMobileMenuOpen(false)} className="text-sm uppercase font-semibold tracking-widest hover:text-primary transition-colors py-3 md:py-0 border-b-2 border-transparent hover:border-primary">À Propos</a>
+              <a href="#services" onClick={() => setMobileMenuOpen(false)} className="text-sm uppercase font-semibold tracking-widest hover:text-primary transition-colors py-3 md:py-0 border-b-2 border-transparent hover:border-primary">Services</a>
+              <a href="#clients" onClick={() => setMobileMenuOpen(false)} className="text-sm uppercase font-semibold tracking-widest hover:text-primary transition-colors py-3 md:py-0 border-b-2 border-transparent hover:border-primary">Clients</a>
+              <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="text-sm uppercase font-semibold tracking-widest hover:text-primary transition-colors py-3 md:py-0 border-b-2 border-transparent hover:border-primary">FAQ</a>
+              <a href="#actualites" onClick={() => setMobileMenuOpen(false)} className="text-sm uppercase font-semibold tracking-widest hover:text-primary transition-colors py-3 md:py-0 border-b-2 border-transparent hover:border-primary">Actualités</a>
+              <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="text-sm uppercase font-semibold tracking-widest hover:text-primary transition-colors py-3 md:py-0 border-b-2 border-transparent hover:border-primary">Contact</a>
             </nav>
           </div>
-
-          {mobileMenuOpen && (
-            <nav className="md:hidden mt-4 pb-4 border-t border-slate-200 pt-4 animate-in slide-in-from-top">
-              <div className="flex flex-col gap-4">
-                <a href="#accueil" onClick={() => setMobileMenuOpen(false)} className="text-base uppercase font-bold tracking-wider hover:text-secondary transition-colors py-2">Accueil</a>
-                <a href="#apropos" onClick={() => setMobileMenuOpen(false)} className="text-base uppercase font-bold tracking-wider hover:text-secondary transition-colors py-2">À Propos</a>
-                <a href="#services" onClick={() => setMobileMenuOpen(false)} className="text-base uppercase font-bold tracking-wider hover:text-secondary transition-colors py-2">Services</a>
-                <a href="#clients" onClick={() => setMobileMenuOpen(false)} className="text-base uppercase font-bold tracking-wider hover:text-secondary transition-colors py-2">Clients</a>
-                <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="text-base uppercase font-bold tracking-wider hover:text-secondary transition-colors py-2">FAQ</a>
-                <a href="#actualites" onClick={() => setMobileMenuOpen(false)} className="text-base uppercase font-bold tracking-wider hover:text-secondary transition-colors py-2">Actualités</a>
-                <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="text-base uppercase font-bold tracking-wider hover:text-secondary transition-colors py-2">Contact</a>
-                <Button 
-                  onClick={() => navigate('/login')}
-                  className="bg-secondary hover:bg-secondary/90 text-white uppercase tracking-wider font-bold text-sm h-12"
-                >
-                  📋 MON EFFECTIF
-                </Button>
-              </div>
-            </nav>
-          )}
         </div>
       </header>
 
-      <section id="accueil" className="relative min-h-[600px] flex items-center justify-center overflow-hidden">
+      <section id="accueil" className="relative min-h-[700px] flex items-center justify-center overflow-hidden bg-gradient-to-br from-[#001F3F] via-[#003D7A] to-[#0056D2]">
         <div 
           className="absolute inset-0 z-0"
           style={{

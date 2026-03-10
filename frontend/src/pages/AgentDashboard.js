@@ -270,7 +270,7 @@ export default function AgentDashboard({ user, onLogout }) {
             <div className="space-y-6">
               <div className="bg-blue-50 p-4 border-l-4 border-blue-500">
                 <div className="flex justify-between items-center mb-2">
-                  <label className="block text-sm font-bold uppercase tracking-wider">🔧 Machine</label>
+                  <label className="block text-sm font-bold uppercase tracking-wider">🔧 Machine (Référence)</label>
                   <Button
                     type="button"
                     onClick={() => setShowMachineDialog(true)}
@@ -282,19 +282,48 @@ export default function AgentDashboard({ user, onLogout }) {
                     + Nouvelle Machine
                   </Button>
                 </div>
-                <Select 
-                  value={currentMachine} 
-                  onValueChange={setCurrentMachine}
-                >
-                  <SelectTrigger className="h-14 border-2 text-lg" data-testid="machine-select">
-                    <SelectValue placeholder="Sélectionner une machine" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {machines.map(m => (
-                      <SelectItem key={m.id} value={m.ref}>{m.name} ({m.ref})</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex gap-2">
+                  <Select 
+                    value={currentMachine} 
+                    onValueChange={setCurrentMachine}
+                    className="flex-1"
+                  >
+                    <SelectTrigger className="h-14 border-2 text-lg" data-testid="machine-select">
+                      <SelectValue placeholder="Sélectionner une référence" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {machines.map(m => (
+                        <SelectItem key={m.id} value={m.ref}>{m.ref}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {currentMachine && (
+                    <Button
+                      type="button"
+                      onClick={async () => {
+                        if (window.confirm(`Supprimer la machine ${currentMachine} ?`)) {
+                          try {
+                            const machineToDelete = machines.find(m => m.ref === currentMachine);
+                            if (machineToDelete) {
+                              await machinesAPI.delete(machineToDelete.id);
+                              toast.success('Machine supprimée !');
+                              setCurrentMachine('');
+                              fetchData();
+                            }
+                          } catch (error) {
+                            toast.error('Erreur lors de la suppression');
+                          }
+                        }
+                      }}
+                      variant="destructive"
+                      size="sm"
+                      className="h-14 px-4"
+                      data-testid="delete-current-machine-button"
+                    >
+                      🗑️
+                    </Button>
+                  )}
+                </div>
               </div>
 
               <div className="text-center py-8">

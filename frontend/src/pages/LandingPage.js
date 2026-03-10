@@ -59,7 +59,7 @@ export default function LandingPage() {
             {/* Logo grand format prenant toute la largeur */}
             <div className="w-full mb-4">
               <img 
-                src="https://customer-assets.emergentagent.com/job_completion-hub-20/artifacts/8bve1ijy_1E42678A-DC10-4076-9445-DB16507ABC03.png"
+                src="https://customer-assets.emergentagent.com/job_completion-hub-20/artifacts/keho4mja_IMG_6268.jpeg"
                 alt="MainTech-Pro Logo"
                 className="w-full h-auto object-contain"
                 style={{ maxHeight: '250px' }}
@@ -360,7 +360,7 @@ export default function LandingPage() {
             {clientLogos.map((client, idx) => (
               <div 
                 key={idx}
-                className="flex items-center justify-center p-6 grayscale hover:grayscale-0 transition-all duration-300"
+                className="flex items-center justify-center p-6 hover:scale-110 transition-all duration-300"
                 data-testid={`client-logo-${client.name.toLowerCase().replace(' ', '-')}`}
               >
                 <img 

@@ -65,7 +65,7 @@ export default function AdminDashboard({ user, onLogout }) {
       <div className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 transform transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}>
         <div className="p-6 border-b border-slate-200">
           <img 
-            src="https://customer-assets.emergentagent.com/job_completion-hub-20/artifacts/8bve1ijy_1E42678A-DC10-4076-9445-DB16507ABC03.png"
+            src="https://customer-assets.emergentagent.com/job_completion-hub-20/artifacts/keho4mja_IMG_6268.jpeg"
             alt="MainTech-Pro Logo"
             className="w-full h-auto mb-4"
           />

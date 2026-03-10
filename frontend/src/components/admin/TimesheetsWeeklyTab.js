@@ -114,6 +114,23 @@ export default function TimesheetsWeeklyTab({ timesheets, users }) {
     return total.toFixed(2);
   };
 
+  // Obtenir le total des heures du mois pour un agent
+  const getMonthTotalForAgent = (agentId) => {
+    let total = 0;
+    
+    weeks.forEach(week => {
+      const weekDays = getWeekDays(week.start);
+      weekDays.forEach(day => {
+        const timesheet = timesheets.find(t => t.user_id === agentId && t.date === day.date && t.status !== 'absent');
+        if (timesheet) {
+          total += timesheet.hours_worked || 0;
+        }
+      });
+    });
+    
+    return total.toFixed(2);
+  };
+
   // Filtrer uniquement les agents
   const agents = users.filter(u => u.role !== 'admin');
 
@@ -153,9 +170,18 @@ export default function TimesheetsWeeklyTab({ timesheets, users }) {
             <div key={agent.id} className="bg-white border-2 border-indigo-200 shadow-xl overflow-hidden">
               {/* Header de l'agent */}
               <div className="bg-gradient-to-r from-indigo-500 to-indigo-600 p-6">
-                <h3 className="text-3xl font-heading font-bold text-white text-center">
-                  {agent.name} - {new Date(selectedMonth + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }).toUpperCase()}
-                </h3>
+                <div className="flex justify-between items-center">
+                  <h3 className="text-3xl font-heading font-bold text-white">
+                    {agent.name}
+                  </h3>
+                  <div className="text-right">
+                    <p className="text-sm text-white/80 uppercase tracking-wider">Total Mois</p>
+                    <p className="text-5xl font-bold text-white">{getMonthTotalForAgent(agent.id)}h</p>
+                  </div>
+                </div>
+                <p className="text-lg text-white/90 text-center mt-2">
+                  {new Date(selectedMonth + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }).toUpperCase()}
+                </p>
               </div>
 
               {/* Tableau des semaines pour cet agent */}
@@ -256,6 +282,20 @@ export default function TimesheetsWeeklyTab({ timesheets, users }) {
                         </tr>
                       );
                     })}
+
+                    {/* Ligne Total du Mois */}
+                    <tr className="border-t-4 border-indigo-300 bg-gradient-to-r from-indigo-200 to-indigo-300">
+                      <td className="p-4 font-bold text-indigo-900 border-r-2 border-indigo-300 text-center" colSpan="8">
+                        <div className="text-xl uppercase tracking-wider">
+                          📊 TOTAL MOIS
+                        </div>
+                      </td>
+                      <td className="p-4 text-center">
+                        <div className="text-4xl font-bold text-indigo-900">
+                          {getMonthTotalForAgent(agent.id)}h
+                        </div>
+                      </td>
+                    </tr>
                   </tbody>
                 </table>
               </div>

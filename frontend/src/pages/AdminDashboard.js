@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { timesheetsAPI, usersAPI, machinesAPI, reportsAPI } from '@/utils/api';
 import TimesheetsTab from '@/components/admin/TimesheetsTab';
+import TimesheetsWeeklyTab from '@/components/admin/TimesheetsWeeklyTab';
 import CalendarTab from '@/components/admin/CalendarTab';
 import InvoicingTab from '@/components/admin/InvoicingTab';
 import SalaryTab from '@/components/admin/SalaryTab';
@@ -80,6 +81,13 @@ export default function AdminDashboard({ user, onLogout }) {
             data-testid="timesheets-tab"
           >
             📋 Pointages
+          </button>
+          <button
+            onClick={() => { setActiveTab('timesheets-weekly'); setSidebarOpen(false); }}
+            className={`w-full text-left px-4 py-3 mb-2 rounded-lg font-semibold text-sm uppercase tracking-wider transition-all ${activeTab === 'timesheets-weekly' ? 'bg-gradient-to-r from-indigo-500 to-indigo-600 text-white shadow-md' : 'hover:bg-indigo-50 hover:text-indigo-600'}`}
+            data-testid="timesheets-weekly-tab"
+          >
+            📊 Feuilles de Temps
           </button>
           <button
             onClick={() => { setActiveTab('calendar'); setSidebarOpen(false); }}
@@ -209,6 +217,13 @@ export default function AdminDashboard({ user, onLogout }) {
               users={users} 
               machines={machines}
               onRefresh={fetchData} 
+            />
+          )}
+
+          {activeTab === 'timesheets-weekly' && (
+            <TimesheetsWeeklyTab 
+              timesheets={timesheets} 
+              users={users}
             />
           )}
 

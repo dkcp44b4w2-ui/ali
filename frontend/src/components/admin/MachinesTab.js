@@ -78,9 +78,8 @@ export default function MachinesTab({ machines, onRefresh }) {
                 </Button>
               </div>
               
-              <h3 className="text-lg font-heading font-bold mb-2">{machine.name}</h3>
-              <p className="text-sm text-slate-600">
-                <strong>Référence:</strong> <code className="bg-slate-100 px-2 py-1">{machine.ref}</code>
+              <p className="text-lg font-heading font-bold">
+                <code className="bg-slate-100 px-3 py-2">{machine.ref}</code>
               </p>
             </div>
           ))
@@ -92,7 +91,6 @@ export default function MachinesTab({ machines, onRefresh }) {
 
 function MachineForm({ onSuccess, onCancel }) {
   const [formData, setFormData] = useState({
-    name: '',
     ref: ''
   });
   const [loading, setLoading] = useState(false);
@@ -115,23 +113,12 @@ function MachineForm({ onSuccess, onCancel }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-sm font-bold mb-2">Nom de la Machine *</label>
-        <Input
-          value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-          required
-          placeholder="ex: Robot Fanuc R-2000iB"
-          data-testid="machine-name-input"
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm font-bold mb-2">Référence *</label>
+        <label className="block text-sm font-bold mb-2">Référence Machine *</label>
         <Input
           value={formData.ref}
           onChange={(e) => setFormData({ ...formData, ref: e.target.value })}
           required
-          placeholder="ex: FANUC-001"
+          placeholder="ex: FANUC-001, KUKA-002, etc."
           data-testid="machine-ref-input"
         />
       </div>

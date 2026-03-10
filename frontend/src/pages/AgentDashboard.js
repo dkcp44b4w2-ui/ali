@@ -20,6 +20,10 @@ export default function AgentDashboard({ user, onLogout }) {
   const [editingPunch, setEditingPunch] = useState(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [isAbsent, setIsAbsent] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDatePunches, setSelectedDatePunches] = useState([]);
+  const [selectedDateStatus, setSelectedDateStatus] = useState('present');
+  const [showCalendar, setShowCalendar] = useState(false);
   
   const today = new Date().toISOString().split('T')[0];
 
@@ -39,10 +43,21 @@ export default function AgentDashboard({ user, onLogout }) {
       setMachines(machinesRes.data);
       setStats(statsRes.data);
       
+      // Load today's sheet
       const todaySheet = timesheetsRes.data.find(t => t.date === today);
       if (todaySheet) {
         setTodayPunches(todaySheet.punches || []);
         setIsAbsent(todaySheet.status === 'absent');
+      }
+      
+      // Load selected date sheet
+      const selectedSheet = timesheetsRes.data.find(t => t.date === selectedDate);
+      if (selectedSheet) {
+        setSelectedDatePunches(selectedSheet.punches || []);
+        setSelectedDateStatus(selectedSheet.status || 'present');
+      } else {
+        setSelectedDatePunches([]);
+        setSelectedDateStatus('present');
       }
     } catch (error) {
       toast.error('Erreur lors du chargement des données');
@@ -205,15 +220,19 @@ export default function AgentDashboard({ user, onLogout }) {
       return;
     }
 
-    const updatedPunches = [...todayPunches];
-    updatedPunches[editingPunch.index] = {
-      time: editingPunch.time,
-      type: editingPunch.type
-    };
+    if (editingPunch.forSelectedDate) {
+      await saveEditedSelectedDatePunch();
+    } else {
+      const updatedPunches = [...todayPunches];
+      updatedPunches[editingPunch.index] = {
+        time: editingPunch.time,
+        type: editingPunch.type
+      };
 
-    await savePunch(updatedPunches);
-    setEditDialogOpen(false);
-    setEditingPunch(null);
+      await savePunch(updatedPunches);
+      setEditDialogOpen(false);
+      setEditingPunch(null);
+    }
   };
 
   const getWeeklyTotal = () => {
@@ -237,6 +256,129 @@ export default function AgentDashboard({ user, onLogout }) {
       date: new Date(t.date).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }),
       heures: parseFloat(t.hours_worked)
     }));
+  };
+
+  // Fonctions pour la date sélectionnée dans le calendrier
+  const handleDateChange = (newDate) => {
+    setSelectedDate(newDate);
+    const selectedSheet = timesheets.find(t => t.date === newDate);
+    if (selectedSheet) {
+      setSelectedDatePunches(selectedSheet.punches || []);
+      setSelectedDateStatus(selectedSheet.status || 'present');
+    } else {
+      setSelectedDatePunches([]);
+      setSelectedDateStatus('present');
+    }
+  };
+
+  const handleSelectedDateEntryPunch = async (customTime = null) => {
+    if (!currentMachine) {
+      toast.error('Veuillez sélectionner une machine');
+      return;
+    }
+
+    const time = customTime || new Date().toTimeString().slice(0, 5);
+    const newPunch = { time, type: 'entree' };
+    const updatedPunches = [...selectedDatePunches, newPunch];
+    
+    await saveSelectedDatePunch(updatedPunches);
+  };
+
+  const handleSelectedDateExitPunch = async (customTime = null) => {
+    if (!currentMachine) {
+      toast.error('Veuillez sélectionner une machine');
+      return;
+    }
+
+    const time = customTime || new Date().toTimeString().slice(0, 5);
+    const newPunch = { time, type: 'sortie' };
+    const updatedPunches = [...selectedDatePunches, newPunch];
+    
+    await saveSelectedDatePunch(updatedPunches);
+  };
+
+  const saveSelectedDatePunch = async (updatedPunches) => {
+    setSelectedDatePunches(updatedPunches);
+
+    const firstEntry = updatedPunches.find(p => p.type === 'entree')?.time || '07:00';
+    const lastExit = updatedPunches.filter(p => p.type === 'sortie').slice(-1)[0]?.time;
+    
+    let hoursWorked = 0;
+    let pauseDuration = 0;
+
+    if (lastExit) {
+      const [startH, startM] = firstEntry.split(':').map(Number);
+      const [endH, endM] = lastExit.split(':').map(Number);
+      const totalMinutes = (endH * 60 + endM) - (startH * 60 + startM);
+      
+      for (let i = 0; i < updatedPunches.length - 1; i++) {
+        if (updatedPunches[i].type === 'sortie' && updatedPunches[i + 1]?.type === 'entree') {
+          const [exitH, exitM] = updatedPunches[i].time.split(':').map(Number);
+          const [entryH, entryM] = updatedPunches[i + 1].time.split(':').map(Number);
+          pauseDuration += (entryH * 60 + entryM) - (exitH * 60 + exitM);
+        }
+      }
+      
+      hoursWorked = (totalMinutes - pauseDuration) / 60;
+    }
+
+    try {
+      const existing = await timesheetsAPI.getAll({ user_id: user.user_id });
+      const existingSheet = existing.data.find(t => t.date === selectedDate);
+
+      const payload = {
+        user_id: user.user_id,
+        user_name: user.name,
+        date: selectedDate,
+        arrival_time: firstEntry,
+        departure_time: lastExit || firstEntry,
+        pause_duration: pauseDuration,
+        machine_ref: currentMachine || '',
+        status: selectedDateStatus,
+        punches: updatedPunches
+      };
+
+      if (existingSheet) {
+        await timesheetsAPI.update(existingSheet.id, payload);
+      } else {
+        await timesheetsAPI.create(payload);
+      }
+
+      toast.success('Pointage enregistré !');
+      fetchData();
+    } catch (error) {
+      toast.error('Erreur lors de l\'enregistrement');
+      console.error(error);
+    }
+  };
+
+  const handleDeleteSelectedDatePunch = async (index) => {
+    if (window.confirm('Supprimer ce pointage ?')) {
+      const updatedPunches = selectedDatePunches.filter((_, i) => i !== index);
+      await saveSelectedDatePunch(updatedPunches);
+    }
+  };
+
+  const handleEditSelectedDatePunch = (punch, index) => {
+    setEditingPunch({ ...punch, index, forSelectedDate: true });
+    setEditDialogOpen(true);
+  };
+
+  const saveEditedSelectedDatePunch = async () => {
+    if (!editingPunch.time) {
+      toast.error('Veuillez entrer une heure valide');
+      return;
+    }
+
+    const updatedPunches = [...selectedDatePunches];
+    updatedPunches[editingPunch.index] = {
+      time: editingPunch.time,
+      type: editingPunch.type
+    };
+
+    await saveSelectedDatePunch(updatedPunches);
+    setEditDialogOpen(false);
+    setEditingPunch(null);
   };
 
   return (
@@ -302,6 +444,139 @@ export default function AgentDashboard({ user, onLogout }) {
             </div>
             <p className="text-5xl font-heading font-bold text-white">{getMonthlyTotal()}h</p>
           </div>
+        </div>
+
+        {/* NOUVELLE SECTION CALENDRIER */}
+        <div className="bg-white border-2 border-teal-200 p-8 shadow-xl mb-8">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-3xl font-heading font-bold uppercase text-teal-600 flex items-center gap-3">
+              <span className="text-4xl">📆</span>
+              Calendrier - Gestion des Pointages
+            </h2>
+            <Button
+              onClick={() => setShowCalendar(!showCalendar)}
+              className="bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700"
+            >
+              {showCalendar ? '🔽 Masquer' : '🔼 Afficher'}
+            </Button>
+          </div>
+
+          {showCalendar && (
+            <div className="space-y-6">
+              {/* Sélecteur de Date */}
+              <div className="bg-teal-50 p-6 border-l-4 border-teal-500">
+                <label className="block text-sm font-bold uppercase tracking-wider text-teal-900 mb-3">
+                  📅 Sélectionner une Date
+                </label>
+                <Input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => handleDateChange(e.target.value)}
+                  max={today}
+                  className="h-14 text-lg border-2 border-teal-300"
+                />
+                <p className="text-sm text-teal-700 mt-2 font-semibold">
+                  Date sélectionnée : {new Date(selectedDate).toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                </p>
+              </div>
+
+              {/* Sélection Machine pour la date sélectionnée */}
+              <div className="bg-blue-50 p-4 border-l-4 border-blue-500">
+                <label className="block text-sm font-bold uppercase tracking-wider text-blue-900 mb-2">🔧 Machine (Référence)</label>
+                <Select 
+                  value={currentMachine} 
+                  onValueChange={setCurrentMachine}
+                >
+                  <SelectTrigger className="h-14 border-2 text-lg bg-white">
+                    <SelectValue placeholder="Sélectionner une référence" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {machines.map(m => (
+                      <SelectItem key={m.id} value={m.ref}>{m.ref}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Boutons Entrée et Sortie pour la date sélectionnée */}
+              <div className="grid grid-cols-2 gap-4">
+                <Button
+                  type="button"
+                  onClick={() => handleSelectedDateEntryPunch()}
+                  disabled={!currentMachine}
+                  className="text-xl font-bold h-24 shadow-xl bg-gradient-to-br from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white disabled:bg-gray-300 disabled:from-gray-300 disabled:to-gray-400"
+                >
+                  <div className="flex flex-col items-center gap-2">
+                    <span className="text-3xl">🟢</span>
+                    <span>ENTRÉE</span>
+                  </div>
+                </Button>
+
+                <Button
+                  type="button"
+                  onClick={() => handleSelectedDateExitPunch()}
+                  disabled={!currentMachine}
+                  className="text-xl font-bold h-24 shadow-xl bg-gradient-to-br from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white disabled:bg-gray-300 disabled:from-gray-300 disabled:to-gray-400"
+                >
+                  <div className="flex flex-col items-center gap-2">
+                    <span className="text-3xl">🔴</span>
+                    <span>SORTIE</span>
+                  </div>
+                </Button>
+              </div>
+
+              {/* Liste des pointages de la date sélectionnée */}
+              {selectedDatePunches.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="font-bold text-lg text-teal-900 uppercase">
+                    Pointages du {new Date(selectedDate).toLocaleDateString('fr-FR')}
+                  </h3>
+                  <div className="space-y-2">
+                    {selectedDatePunches.map((punch, index) => (
+                      <div 
+                        key={index}
+                        className={`flex items-center justify-between p-3 border-2 ${
+                          punch.type === 'entree' ? 'bg-green-50 border-green-300' : 'bg-red-50 border-red-300'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="text-2xl">{punch.type === 'entree' ? '🟢' : '🔴'}</span>
+                          <div>
+                            <p className="font-bold text-lg">{punch.time}</p>
+                            <p className="text-xs uppercase">{punch.type === 'entree' ? 'Entrée' : 'Sortie'}</p>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleEditSelectedDatePunch(punch, index)}
+                            className="bg-blue-100 hover:bg-blue-200"
+                          >
+                            ✏️ Modifier
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => handleDeleteSelectedDatePunch(index)}
+                          >
+                            🗑️
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {selectedDatePunches.length === 0 && (
+                <div className="text-center py-8 bg-slate-50 border-2 border-dashed border-slate-300">
+                  <p className="text-slate-500 font-semibold">Aucun pointage pour cette date</p>
+                  <p className="text-sm text-slate-400 mt-2">Utilisez les boutons ci-dessus pour ajouter un pointage</p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8 mb-8">

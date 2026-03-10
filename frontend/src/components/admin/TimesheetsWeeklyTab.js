@@ -10,8 +10,10 @@ export default function TimesheetsWeeklyTab({ timesheets, users }) {
     const currentDate = new Date();
     for (let i = -3; i <= 3; i++) {
       const date = new Date(currentDate.getFullYear(), currentDate.getMonth() + i, 1);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
       months.push({
-        value: date.toISOString().slice(0, 7),
+        value: `${year}-${month}`,
         label: date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
       });
     }
@@ -26,7 +28,11 @@ export default function TimesheetsWeeklyTab({ timesheets, users }) {
     
     const weeks = [];
     let currentWeekStart = new Date(firstDay);
-    currentWeekStart.setDate(currentWeekStart.getDate() - currentWeekStart.getDay() + 1); // Lundi
+    
+    // Trouver le lundi de la première semaine
+    const dayOfWeek = currentWeekStart.getDay();
+    const daysToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // Si dimanche (0), reculer de 6 jours, sinon aller au lundi
+    currentWeekStart.setDate(currentWeekStart.getDate() + daysToMonday);
     
     while (currentWeekStart <= lastDay) {
       const weekEnd = new Date(currentWeekStart);
@@ -52,14 +58,18 @@ export default function TimesheetsWeeklyTab({ timesheets, users }) {
 
   const weeks = getWeeksInMonth(selectedMonth);
 
-  // Obtenir les jours de la semaine
+  // Obtenir les jours de la semaine (sans utiliser toISOString pour éviter les décalages)
   const getWeekDays = (weekStart) => {
     const days = [];
     const current = new Date(weekStart);
     
     for (let i = 0; i < 7; i++) {
+      const year = current.getFullYear();
+      const month = String(current.getMonth() + 1).padStart(2, '0');
+      const day = String(current.getDate()).padStart(2, '0');
+      
       days.push({
-        date: current.toISOString().split('T')[0],
+        date: `${year}-${month}-${day}`,
         dayName: current.toLocaleDateString('fr-FR', { weekday: 'long' }),
         dayShort: current.toLocaleDateString('fr-FR', { weekday: 'short' }),
         dayNumber: current.getDate()

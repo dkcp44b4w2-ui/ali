@@ -177,40 +177,6 @@ export default function AdminDashboard({ user, onLogout }) {
         </header>
 
         <div className="p-4 md:p-8">
-          <div className="grid lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-gradient-to-br from-blue-500 to-blue-600 border-2 border-blue-400 p-6 shadow-lg hover:shadow-xl transition-shadow" data-testid="total-hours-card">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-sm uppercase tracking-wider text-white/90 font-semibold">Heures Totales</p>
-              <span className="text-3xl">⏰</span>
-            </div>
-            <p className="text-5xl font-heading font-bold text-white">{getTotalHours()}h</p>
-          </div>
-          
-          <div className="bg-gradient-to-br from-orange-500 to-orange-600 border-2 border-orange-400 p-6 shadow-lg hover:shadow-xl transition-shadow" data-testid="month-hours-card">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-sm uppercase tracking-wider text-white/90 font-semibold">Heures Ce Mois</p>
-              <span className="text-3xl">📅</span>
-            </div>
-            <p className="text-5xl font-heading font-bold text-white">{getMonthlyHours()}h</p>
-          </div>
-          
-          <div className="bg-gradient-to-br from-purple-500 to-purple-600 border-2 border-purple-400 p-6 shadow-lg hover:shadow-xl transition-shadow" data-testid="agents-card">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-sm uppercase tracking-wider text-white/90 font-semibold">Agents Actifs</p>
-              <span className="text-3xl">👥</span>
-            </div>
-            <p className="text-5xl font-heading font-bold text-white">{getActiveAgents()}</p>
-          </div>
-          
-          <div className="bg-gradient-to-br from-teal-500 to-teal-600 border-2 border-teal-400 p-6 shadow-lg hover:shadow-xl transition-shadow" data-testid="machines-card">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-sm uppercase tracking-wider text-white/90 font-semibold">Machines</p>
-              <span className="text-3xl">🔧</span>
-            </div>
-            <p className="text-5xl font-heading font-bold text-white">{machines.length}</p>
-          </div>
-          </div>
-
           {activeTab === 'timesheets' && (
             <TimesheetsTab 
               timesheets={timesheets} 

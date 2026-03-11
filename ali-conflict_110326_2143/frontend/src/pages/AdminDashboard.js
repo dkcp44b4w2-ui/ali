@@ -60,6 +60,10 @@ export default function AdminDashboard({ user, onLogout }) {
     return users.filter(u => u.role === 'agent').length;
   };
 
+  const getMachineCount = () => {
+    return machines.length;
+  };
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex">
       {/* Sidebar coulissant */}
@@ -212,6 +216,39 @@ export default function AdminDashboard({ user, onLogout }) {
           {activeTab === 'machines' && (
             <MachinesTab machines={machines} onRefresh={fetchData} />
           )}
+
+          {/* Section Statistiques en bas de page */}
+          <div className="mt-8 bg-white rounded-lg shadow-sm border border-slate-200 p-6">
+            <h2 className="text-lg font-bold mb-4 uppercase text-slate-700">📊 Statistiques Globales</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse" data-testid="global-stats-table">
+                <thead>
+                  <tr className="border-b-2 border-slate-300">
+                    <th className="py-3 px-4 font-bold text-slate-700 uppercase text-sm">Heures Totales</th>
+                    <th className="py-3 px-4 font-bold text-slate-700 uppercase text-sm">Heures Ce Mois</th>
+                    <th className="py-3 px-4 font-bold text-slate-700 uppercase text-sm">Agents Actifs</th>
+                    <th className="py-3 px-4 font-bold text-slate-700 uppercase text-sm">Machines</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-b border-slate-200">
+                    <td className="py-4 px-4 text-2xl font-bold text-blue-600" data-testid="total-hours">
+                      {getTotalHours()} h
+                    </td>
+                    <td className="py-4 px-4 text-2xl font-bold text-green-600" data-testid="monthly-hours">
+                      {getMonthlyHours()} h
+                    </td>
+                    <td className="py-4 px-4 text-2xl font-bold text-purple-600" data-testid="active-agents">
+                      {getActiveAgents()}
+                    </td>
+                    <td className="py-4 px-4 text-2xl font-bold text-orange-600" data-testid="machine-count">
+                      {getMachineCount()}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     </div>

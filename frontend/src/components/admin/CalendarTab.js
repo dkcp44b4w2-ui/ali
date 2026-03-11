@@ -3,7 +3,15 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function CalendarTab({ timesheets, users }) {
-  const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
+  // Initialiser avec construction manuelle pour éviter décalage timezone
+  const getCurrentMonth = () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    return `${year}-${month}`;
+  };
+  
+  const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth());
   const [selectedUserId, setSelectedUserId] = useState('all');
 
   const getDaysInMonth = (yearMonth) => {
@@ -13,7 +21,10 @@ export default function CalendarTab({ timesheets, users }) {
 
   const getFirstDayOfMonth = (yearMonth) => {
     const [year, month] = yearMonth.split('-').map(Number);
-    return new Date(year, month - 1, 1).getDay();
+    const firstDay = new Date(year, month - 1, 1);
+    // Ajuster pour que Lundi = 0, Dimanche = 6
+    let day = firstDay.getDay();
+    return day === 0 ? 6 : day - 1;
   };
 
   const calendarData = useMemo(() => {
@@ -60,13 +71,17 @@ export default function CalendarTab({ timesheets, users }) {
   const goToPreviousMonth = () => {
     const [year, month] = selectedMonth.split('-').map(Number);
     const newDate = new Date(year, month - 2, 1);
-    setSelectedMonth(newDate.toISOString().slice(0, 7));
+    const newYear = newDate.getFullYear();
+    const newMonth = String(newDate.getMonth() + 1).padStart(2, '0');
+    setSelectedMonth(`${newYear}-${newMonth}`);
   };
 
   const goToNextMonth = () => {
     const [year, month] = selectedMonth.split('-').map(Number);
     const newDate = new Date(year, month, 1);
-    setSelectedMonth(newDate.toISOString().slice(0, 7));
+    const newYear = newDate.getFullYear();
+    const newMonth = String(newDate.getMonth() + 1).padStart(2, '0');
+    setSelectedMonth(`${newYear}-${newMonth}`);
   };
 
   const getMonthName = () => {

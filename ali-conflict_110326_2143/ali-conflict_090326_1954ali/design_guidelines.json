@@ -1,0 +1,197 @@
+{
+  "identity": {
+    "persona": "E1",
+    "tone": "Industrial Precision meets Digital Modernity",
+    "core_values": ["Clarity", "Safety", "Efficiency", "Vibrance"],
+    "visual_archetype": "The Performance Pro"
+  },
+  "typography": {
+    "font_families": {
+      "headings": "Barlow Condensed, sans-serif",
+      "body": "Manrope, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "weights": {
+      "headings": "700",
+      "subheadings": "600",
+      "body": "400",
+      "bold": "700"
+    },
+    "sizes": {
+      "display": "text-6xl md:text-8xl tracking-tight uppercase",
+      "h1": "text-4xl md:text-5xl tracking-tight uppercase",
+      "h2": "text-3xl md:text-4xl tracking-tight",
+      "h3": "text-2xl md:text-3xl font-semibold",
+      "body_lg": "text-lg leading-relaxed",
+      "body_base": "text-base leading-relaxed",
+      "caption": "text-sm text-muted-foreground uppercase tracking-wider"
+    },
+    "installation": "Import from Google Fonts: https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Manrope:wght@400;500;700&display=swap"
+  },
+  "colors": {
+    "palette": {
+      "primary": {
+        "DEFAULT": "#0056D2",
+        "foreground": "#FFFFFF",
+        "description": "Electric Cobalt - Trust & Technology"
+      },
+      "secondary": {
+        "DEFAULT": "#FF6F00",
+        "foreground": "#FFFFFF",
+        "description": "Safety Orange - Action & Alerts"
+      },
+      "background": "#F8FAFC",
+      "surface": "#FFFFFF",
+      "text": "#0F172A",
+      "border": "#E2E8F0",
+      "muted": "#F1F5F9",
+      "success": "#10B981",
+      "warning": "#F59E0B",
+      "error": "#EF4444"
+    },
+    "usage_rules": {
+      "gradients": "NO gradients on backgrounds. Solid colors only.",
+      "cta": "Use Secondary (Orange) for primary Call-to-Actions (Login, Submit). Use Primary (Blue) for navigation and headers.",
+      "dashboard": "Light mode only. White cards on Slate-50 background."
+    }
+  },
+  "layout": {
+    "spacing_scale": {
+      "section_gap": "py-24 md:py-32",
+      "element_gap": "gap-6 md:gap-8",
+      "internal_padding": "p-6 md:p-8"
+    },
+    "grid_system": {
+      "landing": "Bento Grid (Mode A) - Asymmetrical, high impact.",
+      "dashboard": "High Density Grid (Mode B) - 100% width usage, no gaps.",
+      "calendar": "Custom Timesheet Grid: 8 columns (Week#, Mon-Sun) x 52 rows."
+    },
+    "border_radius": {
+      "buttons": "rounded-sm (Sharp industrial look)",
+      "cards": "rounded-md",
+      "inputs": "rounded-sm"
+    }
+  },
+  "components": {
+    "buttons": {
+      "style": "uppercase tracking-widest font-bold text-sm h-12 px-8",
+      "variants": {
+        "default": "bg-secondary text-white hover:bg-secondary/90 shadow-md",
+        "outline": "border-2 border-primary text-primary hover:bg-primary hover:text-white",
+        "ghost": "text-slate-600 hover:bg-slate-100"
+      }
+    },
+    "cards": {
+      "style": "bg-white border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-200",
+      "content_padding": "p-6"
+    },
+    "inputs": {
+      "style": "h-12 border-2 border-slate-200 focus:border-primary focus:ring-0 bg-slate-50 font-medium"
+    },
+    "navigation": {
+      "style": "Fixed header, glassmorphism (white/90 + blur), solid bottom border (blue).",
+      "links": "uppercase font-bold text-sm tracking-wide hover:text-secondary transition-colors"
+    },
+    "charts": {
+      "library": "Recharts (via Shadcn)",
+      "colors": ["#0056D2", "#FF6F00", "#10B981", "#6366F1", "#8B5CF6"]
+    }
+  },
+  "assets": {
+    "logo_main": {
+      "url": "https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/4lbuggiv_1E42678A-DC10-4076-9445-DB16507ABC03.png",
+      "alt": "MainTech-Pro Logo",
+      "usage": "Header, Footer, Login"
+    },
+    "hero_images": [
+      {
+        "url": "https://images.unsplash.com/photo-1647427060118-4911c9821b82?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "alt": "Industrial Automation Orange",
+        "position": "Landing Hero Background"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1752614671052-92e18f534db1?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "alt": "Robotic Arm Factory",
+        "position": "Services Section"
+      }
+    ],
+    "client_logos": [
+      {
+        "name": "Geodis",
+        "url": "https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/2pos8iqk_IMG_6140.jpeg",
+        "fallback_search": "Geodis vector logo blue"
+      },
+      {
+        "name": "KNAPP",
+        "url": "https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/jeyu1lmp_IMG_6142.jpeg",
+        "fallback_search": "KNAPP logistics logo vector"
+      },
+      {
+        "name": "Vanderlande",
+        "url": "https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/sq7tzw90_IMG_6141.jpeg",
+        "fallback_search": "Vanderlande logo vector"
+      },
+      {
+        "name": "Tecma Aries",
+        "url": "https://customer-assets.emergentagent.com/job_0a14d6dc-0d93-4d0f-83cc-5e848476a232/artifacts/38c461tu_IMG_6144.jpeg",
+        "fallback_search": "Tecma Aries logo"
+      }
+    ],
+    "team_placeholders": [
+      {
+        "url": "https://images.unsplash.com/photo-1621905251918-48416bd8575a?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "alt": "Maintenance Engineer 1"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1615774925655-a0e97fc85c14?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "alt": "Maintenance Engineer 2"
+      }
+    ]
+  },
+  "functionality_specs": {
+    "auth": {
+      "type": "Simple Access Code",
+      "roles": ["admin", "agent"],
+      "data_persistence": "MongoDB"
+    },
+    "calendar_view": {
+      "structure": "Table",
+      "cols": ["Week #", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Total Hours"],
+      "rows": "52 Weeks",
+      "features": ["Click cell to add hours", "Auto-calculate pauses (Defaults: Arrival 7:00, Departure user-set)", "Highlight Weekends"]
+    },
+    "salary_rules": {
+      "omar": "BASE: SMIC | OVERTIME: >35h (+25%) | SATURDAY: (+50%)",
+      "amine": "BASE: SMIC - 270€ (Fixed deduction)",
+      "abdelillah": "BASE: 9€/hr | DEDUCTION: 15€ per worked day",
+      "admin_invoice": "RATE: 37.72€/hr | SATURDAY: 56.58€/hr (+50%) | CALCULATE: HT & TTC (TVA 20%)"
+    }
+  },
+  "instructions_to_main_agent": [
+    "1. SYSTEM SETUP: Ensure 'Barlow Condensed' and 'Manrope' are loaded in index.html.",
+    "2. THEME: Apply the 'colors' config to tailwind.config.js immediately. NO DARK MODE TOGGLE (Industrial apps need high contrast).",
+    "3. LANDING PAGE: Build a 'Tetris Grid' layout. Use the orange/robotic images. High energy.",
+    "4. DASHBOARD: Build a 'Dense Grid'. White background. Sharp borders. No roundness > 4px.",
+    "5. CALENDAR: This is the core feature. Create a 'YearView' component. Use a virtualized list or careful pagination if performance lags, but try a full CSS Grid first for 52 rows.",
+    "6. CALCULATIONS: Implement the salary logic EXACTLY as specified in 'salary_rules'. Create a 'SalaryCalculator' utility service.",
+    "7. EMAILS: Use a mock SMTP service or a simple backend endpoint to simulate email sending for the Contact form.",
+    "8. IMAGES: Use the provided asset URLs. For Client Logos, if the provided URLs are messy photos, display them in a 'Grayscale & Contrast' CSS filter to unify them, or use a placeholder if unreadable."
+  ],
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy",
+    "Use glass-morphism effects with backdrop filters (12-24px blur)",
+    "You MUST NOT apply universal transition. Eg: transition: all. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms",
+    "You MUST NOT center align the app container, ie do not add .App { text-align: center; } in the css file. This disrupts the human natural reading flow of text",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style",
+    "NEVER: use AI assistant Emoji characters like 🤖🧠 etc for icons.",
+    "Every interaction needs micro-animations - hover states, transitions. Static = dead.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Subtle grain textures, noise overlays, custom cursors: separates good from extraordinary.",
+    "Component Reuse: Prioritize using pre-existing components from src/components/ui when applicable.",
+    "Export Conventions: Components MUST use named exports. Pages MUST use default exports.",
+    "Toasts: Use sonner for toasts.",
+    "All interactive and key informational elements MUST include a data-testid attribute."
+  ]
+}

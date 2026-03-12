@@ -463,33 +463,6 @@ export default function AgentDashboard({ user, onLogout }) {
       </header>
 
       <div className="container mx-auto px-4 py-8">
-        {/* Stats Cards avec couleurs */}
-        <div className="grid md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-gradient-to-br from-blue-500 to-blue-600 p-6 shadow-xl hover:shadow-2xl transition-shadow border-2 border-blue-400">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-sm uppercase tracking-wider text-white/90 font-semibold">Total Heures</p>
-              <span className="text-3xl">⏰</span>
-            </div>
-            <p className="text-5xl font-heading font-bold text-white">{stats?.total_hours || 0}h</p>
-          </div>
-
-          <div className="bg-gradient-to-br from-orange-500 to-orange-600 p-6 shadow-xl hover:shadow-2xl transition-shadow border-2 border-orange-400">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-sm uppercase tracking-wider text-white/90 font-semibold">Cette Semaine</p>
-              <span className="text-3xl">📅</span>
-            </div>
-            <p className="text-5xl font-heading font-bold text-white">{getWeeklyTotal()}h</p>
-          </div>
-
-          <div className="bg-gradient-to-br from-green-500 to-green-600 p-6 shadow-xl hover:shadow-2xl transition-shadow border-2 border-green-400">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-sm uppercase tracking-wider text-white/90 font-semibold">Ce Mois</p>
-              <span className="text-3xl">📊</span>
-            </div>
-            <p className="text-5xl font-heading font-bold text-white">{getMonthlyTotal()}h</p>
-          </div>
-        </div>
-
         {/* NOUVELLE SECTION CALENDRIER */}
         <div className="bg-white border-2 border-teal-200 p-8 shadow-xl mb-8">
           <div className="flex justify-between items-center mb-6">

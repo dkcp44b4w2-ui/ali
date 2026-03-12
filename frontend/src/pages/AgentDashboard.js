@@ -13,6 +13,12 @@ export default function AgentDashboard({ user, onLogout }) {
   const [timesheets, setTimesheets] = useState([]);
   const [machines, setMachines] = useState([]);
   const [stats, setStats] = useState(null);
+  const [globalStats, setGlobalStats] = useState({
+    daily_hours: 0,
+    weekly_hours: 0,
+    monthly_hours: 0,
+    yearly_hours: 0
+  });
   const [todayPunches, setTodayPunches] = useState([]);
   const [currentMachine, setCurrentMachine] = useState('');
   const [showMachineDialog, setShowMachineDialog] = useState(false);
@@ -25,6 +31,12 @@ export default function AgentDashboard({ user, onLogout }) {
   const [selectedDateStatus, setSelectedDateStatus] = useState('present');
   const [showCalendar, setShowCalendar] = useState(false);
   
+  // Pointeuse states
+  const [arrivalTime, setArrivalTime] = useState('07:00');
+  const [departureTime, setDepartureTime] = useState('');
+  const [pauseDuration, setPauseDuration] = useState(0);
+  const [hasPunchedIn, setHasPunchedIn] = useState(false);
+  
   const today = new Date().toISOString().split('T')[0];
 
   useEffect(() => {
@@ -33,21 +45,28 @@ export default function AgentDashboard({ user, onLogout }) {
 
   const fetchData = async () => {
     try {
-      const [timesheetsRes, machinesRes, statsRes] = await Promise.all([
+      const [timesheetsRes, machinesRes, statsRes, globalStatsRes] = await Promise.all([
         timesheetsAPI.getAll({ user_id: user.user_id }),
         machinesAPI.getAll(),
-        reportsAPI.getStats({ user_id: user.user_id })
+        reportsAPI.getStats({ user_id: user.user_id }),
+        reportsAPI.getGlobalStats()
       ]);
       
       setTimesheets(timesheetsRes.data);
       setMachines(machinesRes.data);
       setStats(statsRes.data);
+      setGlobalStats(globalStatsRes.data);
       
       // Load today's sheet
       const todaySheet = timesheetsRes.data.find(t => t.date === today);
       if (todaySheet) {
         setTodayPunches(todaySheet.punches || []);
         setIsAbsent(todaySheet.status === 'absent');
+        setArrivalTime(todaySheet.arrival_time || '07:00');
+        setDepartureTime(todaySheet.departure_time || '');
+        setPauseDuration(todaySheet.pause_duration || 0);
+        setCurrentMachine(todaySheet.machine_ref || '');
+        setHasPunchedIn(true);
       }
       
       // Load selected date sheet
@@ -61,6 +80,62 @@ export default function AgentDashboard({ user, onLogout }) {
       }
     } catch (error) {
       toast.error('Erreur lors du chargement des données');
+    }
+  };
+
+  const handlePunchIn = async () => {
+    if (!currentMachine) {
+      toast.error('Veuillez sélectionner une machine');
+      return;
+    }
+
+    try {
+      const now = new Date();
+      const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      
+      await timesheetsAPI.punch({
+        user_id: user.user_id,
+        user_name: user.name,
+        date: today,
+        arrival_time: arrivalTime || currentTime,
+        departure_time: '',
+        pause_duration: 0,
+        machine_ref: currentMachine,
+        status: 'present',
+        punches: []
+      });
+
+      setHasPunchedIn(true);
+      if (!arrivalTime) setArrivalTime(currentTime);
+      toast.success('Pointage arrivée enregistré');
+      fetchData();
+    } catch (error) {
+      toast.error('Erreur lors du pointage');
+    }
+  };
+
+  const handlePunchOut = async () => {
+    try {
+      const now = new Date();
+      const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      
+      await timesheetsAPI.punch({
+        user_id: user.user_id,
+        user_name: user.name,
+        date: today,
+        arrival_time: arrivalTime,
+        departure_time: departureTime || currentTime,
+        pause_duration: pauseDuration,
+        machine_ref: currentMachine,
+        status: 'present',
+        punches: []
+      });
+
+      if (!departureTime) setDepartureTime(currentTime);
+      toast.success('Pointage départ enregistré');
+      fetchData();
+    } catch (error) {
+      toast.error('Erreur lors du pointage');
     }
   };
 
@@ -454,6 +529,100 @@ export default function AgentDashboard({ user, onLogout }) {
       </header>
 
       <div className="container mx-auto px-4 py-8">
+        {/* Pointeuse en haut */}
+        <div className="bg-white rounded-xl shadow-xl border-2 border-blue-200 p-6 mb-8">
+          <h2 className="text-2xl font-bold mb-6 text-blue-900 flex items-center gap-2">
+            <span>⏱️</span> Pointeuse
+          </h2>
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">Machine</label>
+              <Select value={currentMachine} onValueChange={setCurrentMachine} disabled={hasPunchedIn}>
+                <SelectTrigger data-testid="machine-select">
+                  <SelectValue placeholder="Sélectionner machine" />
+                </SelectTrigger>
+                <SelectContent>
+                  {machines.map(m => (
+                    <SelectItem key={m.id} value={m.ref}>{m.ref}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">Heure d'arrivée</label>
+              <Input
+                type="time"
+                value={arrivalTime}
+                onChange={(e) => setArrivalTime(e.target.value)}
+                disabled={hasPunchedIn}
+                className="border-2"
+                data-testid="arrival-time-input"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">Heure de départ</label>
+              <Input
+                type="time"
+                value={departureTime}
+                onChange={(e) => setDepartureTime(e.target.value)}
+                disabled={!hasPunchedIn}
+                className="border-2"
+                data-testid="departure-time-input"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">Pause (min)</label>
+              <Input
+                type="number"
+                value={pauseDuration}
+                onChange={(e) => setPauseDuration(parseInt(e.target.value) || 0)}
+                disabled={!hasPunchedIn}
+                className="border-2"
+                data-testid="pause-duration-input"
+              />
+            </div>
+          </div>
+
+          <div className="flex gap-4">
+            {!hasPunchedIn ? (
+              <Button
+                onClick={handlePunchIn}
+                className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-bold px-8 py-3 text-lg"
+                data-testid="punch-in-button"
+              >
+                ▶️ Pointer Arrivée
+              </Button>
+            ) : (
+              <Button
+                onClick={handlePunchOut}
+                className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-bold px-8 py-3 text-lg"
+                data-testid="punch-out-button"
+              >
+                ⏹️ Pointer Départ
+              </Button>
+            )}
+            
+            <Button
+              onClick={() => {
+                setHasPunchedIn(false);
+                setArrivalTime('07:00');
+                setDepartureTime('');
+                setPauseDuration(0);
+                setCurrentMachine('');
+              }}
+              variant="outline"
+              className="border-2 border-slate-300 hover:border-slate-400 font-bold"
+              data-testid="reset-punch-button"
+            >
+              🔄 Réinitialiser
+            </Button>
+          </div>
+        </div>
+
         {/* Stats Cards avec couleurs */}
         <div className="grid md:grid-cols-3 gap-6 mb-8">
           <div className="bg-gradient-to-br from-blue-500 to-blue-600 p-6 shadow-xl hover:shadow-2xl transition-shadow border-2 border-blue-400">
@@ -906,6 +1075,57 @@ export default function AgentDashboard({ user, onLogout }) {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Statistiques Personnelles en bas */}
+      <div className="container mx-auto px-4 pb-8">
+        <div className="bg-white rounded-xl shadow-xl border-2 border-purple-200 p-6">
+          <h2 className="text-2xl font-bold mb-6 text-purple-900 flex items-center gap-2">
+            <span>📊</span> Mes Statistiques
+          </h2>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white shadow-lg">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-3xl">📅</span>
+                <div className="text-right">
+                  <p className="text-4xl font-bold">{globalStats.daily_hours}h</p>
+                </div>
+              </div>
+              <p className="text-sm font-semibold uppercase tracking-wide opacity-90">Heures Aujourd'hui</p>
+            </div>
+
+            <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white shadow-lg">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-3xl">📊</span>
+                <div className="text-right">
+                  <p className="text-4xl font-bold">{globalStats.weekly_hours}h</p>
+                </div>
+              </div>
+              <p className="text-sm font-semibold uppercase tracking-wide opacity-90">Heures Cette Semaine</p>
+            </div>
+
+            <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white shadow-lg">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-3xl">📆</span>
+                <div className="text-right">
+                  <p className="text-4xl font-bold">{globalStats.monthly_hours}h</p>
+                </div>
+              </div>
+              <p className="text-sm font-semibold uppercase tracking-wide opacity-90">Heures Ce Mois</p>
+            </div>
+
+            <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl p-6 text-white shadow-lg">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-3xl">📈</span>
+                <div className="text-right">
+                  <p className="text-4xl font-bold">{globalStats.yearly_hours}h</p>
+                </div>
+              </div>
+              <p className="text-sm font-semibold uppercase tracking-wide opacity-90">Heures Cette Année</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

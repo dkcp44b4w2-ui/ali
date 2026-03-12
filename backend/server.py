@@ -346,6 +346,75 @@ async def get_stats(user_id: Optional[str] = None, month: Optional[str] = None):
         "days_absent": len([t for t in timesheets if t["status"] == "absent"])
     }
 
+@api_router.get("/reports/global-stats")
+async def get_global_stats():
+    from datetime import datetime, timedelta
+    
+    now = datetime.now(timezone.utc)
+    today_str = now.strftime("%Y-%m-%d")
+    
+    # Calculer le début de la semaine (lundi)
+    today_weekday = now.weekday()
+    week_start = (now - timedelta(days=today_weekday)).strftime("%Y-%m-%d")
+    
+    # Mois et année actuels
+    month_str = now.strftime("%Y-%m")
+    year_str = now.strftime("%Y")
+    
+    # Récupérer tous les timesheets
+    all_timesheets = await db.timesheets.find({}, {"_id": 0}).to_list(10000)
+    
+    # Heures journalières (aujourd'hui)
+    daily_hours = sum(t["hours_worked"] for t in all_timesheets if t["date"] == today_str)
+    
+    # Heures hebdomadaires (semaine en cours)
+    weekly_hours = sum(t["hours_worked"] for t in all_timesheets if t["date"] >= week_start and t["date"] <= today_str)
+    
+    # Heures mensuelles (mois en cours)
+    monthly_hours = sum(t["hours_worked"] for t in all_timesheets if t["date"].startswith(month_str))
+    
+    # Heures annuelles (année en cours)
+    yearly_hours = sum(t["hours_worked"] for t in all_timesheets if t["date"].startswith(year_str))
+    
+    return {
+        "daily_hours": round(daily_hours, 2),
+        "weekly_hours": round(weekly_hours, 2),
+        "monthly_hours": round(monthly_hours, 2),
+        "yearly_hours": round(yearly_hours, 2)
+    }
+
+@api_router.post("/timesheets/punch")
+async def punch_timesheet(input: TimesheetCreate):
+    # Vérifier si un pointage existe déjà pour aujourd'hui
+    existing = await db.timesheets.find_one({"user_id": input.user_id, "date": input.date}, {"_id": 0})
+    
+    if existing:
+        # Mettre à jour le pointage existant
+        update_data = {
+            "departure_time": input.departure_time,
+            "pause_duration": input.pause_duration
+        }
+        
+        if input.machine_ref:
+            update_data["machine_ref"] = input.machine_ref
+        
+        hours = calculate_hours(existing["arrival_time"], input.departure_time, input.pause_duration)
+        update_data["hours_worked"] = hours
+        
+        await db.timesheets.update_one({"id": existing["id"]}, {"$set": update_data})
+        updated = await db.timesheets.find_one({"id": existing["id"]}, {"_id": 0})
+        return Timesheet(**updated)
+    else:
+        # Créer un nouveau pointage
+        hours = calculate_hours(input.arrival_time, input.departure_time, input.pause_duration) if input.status == "present" else 0.0
+        is_sat = is_saturday(input.date)
+        
+        timesheet_dict = input.model_dump()
+        timesheet_obj = Timesheet(**timesheet_dict, hours_worked=hours, is_saturday=is_sat)
+        doc = timesheet_obj.model_dump()
+        await db.timesheets.insert_one(doc)
+        return timesheet_obj
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -368,7 +437,13 @@ async def startup():
                 "email": "admin@maintech-pro.fr",
                 "access_code": "ADMIN2024",
                 "password_hash": bcrypt.hashpw("ADMIN2024".encode(), bcrypt.gensalt()).decode(),
-                "role": "admin"
+                "role": "admin",
+                "salary_type": "smic_simple",
+                "salary_config": {
+                    "base": "smic",
+                    "smic_hourly": 12.02,
+                    "smic_monthly_hours": 151.67
+                }
             },
             {
                 "id": str(uuid.uuid4()),
@@ -377,8 +452,17 @@ async def startup():
                 "access_code": "OMAR2024",
                 "password_hash": bcrypt.hashpw("OMAR2024".encode(), bcrypt.gensalt()).decode(),
                 "role": "agent",
-                "salary_type": "smic",
-                "salary_config": {"base": "smic", "overtime_rate": 1.25, "saturday_rate": 1.5}
+                "salary_type": "smic_plus",
+                "salary_config": {
+                    "base": "smic",
+                    "smic_hourly": 12.02,
+                    "smic_monthly_hours": 151.67,
+                    "overtime_threshold": 35,
+                    "overtime_rate": 1.25,
+                    "saturday_rate": 1.5,
+                    "meal_allowance": 7,
+                    "daily_transport": 15
+                }
             },
             {
                 "id": str(uuid.uuid4()),
@@ -387,8 +471,15 @@ async def startup():
                 "access_code": "AMINE2024",
                 "password_hash": bcrypt.hashpw("AMINE2024".encode(), bcrypt.gensalt()).decode(),
                 "role": "agent",
-                "salary_type": "smic_minus",
-                "salary_config": {"base": "smic", "deduction": 270}
+                "salary_type": "smic_conditional",
+                "salary_config": {
+                    "base": "smic",
+                    "smic_hourly": 12.02,
+                    "smic_monthly_hours": 151.67,
+                    "monthly_deduction": 270,
+                    "overtime_threshold": 151.67,
+                    "overtime_rate": 10
+                }
             },
             {
                 "id": str(uuid.uuid4()),
@@ -398,7 +489,10 @@ async def startup():
                 "password_hash": bcrypt.hashpw("MALLOUK2024".encode(), bcrypt.gensalt()).decode(),
                 "role": "agent",
                 "salary_type": "hourly",
-                "salary_config": {"hourly_rate": 9, "daily_deduction": 15}
+                "salary_config": {
+                    "hourly_rate": 9,
+                    "daily_deduction": 15
+                }
             }
         ]
         await db.users.insert_many(default_users)

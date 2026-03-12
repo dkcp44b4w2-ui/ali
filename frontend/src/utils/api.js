@@ -26,6 +26,7 @@ export const timesheetsAPI = {
   create: (data) => api.post('/timesheets', data),
   update: (id, data) => api.put(`/timesheets/${id}`, data),
   delete: (id) => api.delete(`/timesheets/${id}`),
+  punch: (data) => api.post('/timesheets/punch', data),
 };
 
 export const machinesAPI = {
@@ -36,6 +37,7 @@ export const machinesAPI = {
 
 export const reportsAPI = {
   getStats: (params) => api.get('/reports/stats', { params }),
+  getGlobalStats: () => api.get('/reports/global-stats'),
 };
 
 export const contactAPI = {

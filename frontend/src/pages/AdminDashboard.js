@@ -17,6 +17,12 @@ export default function AdminDashboard({ user, onLogout }) {
   const [timesheets, setTimesheets] = useState([]);
   const [users, setUsers] = useState([]);
   const [machines, setMachines] = useState([]);
+  const [globalStats, setGlobalStats] = useState({
+    daily_hours: 0,
+    weekly_hours: 0,
+    monthly_hours: 0,
+    yearly_hours: 0
+  });
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('timesheets');
@@ -28,15 +34,17 @@ export default function AdminDashboard({ user, onLogout }) {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [timesheetsRes, usersRes, machinesRes] = await Promise.all([
+      const [timesheetsRes, usersRes, machinesRes, statsRes] = await Promise.all([
         timesheetsAPI.getAll(),
         usersAPI.getAll(),
-        machinesAPI.getAll()
+        machinesAPI.getAll(),
+        reportsAPI.getGlobalStats()
       ]);
       
       setTimesheets(timesheetsRes.data);
       setUsers(usersRes.data);
       setMachines(machinesRes.data);
+      setGlobalStats(statsRes.data);
     } catch (error) {
       toast.error('Erreur lors du chargement des données');
     } finally {
@@ -63,6 +71,33 @@ export default function AdminDashboard({ user, onLogout }) {
   const getMachineCount = () => {
     return machines.length;
   };
+
+  const statsCards = [
+    {
+      title: 'Heures Journalières',
+      value: `${globalStats.daily_hours} h`,
+      icon: '📅',
+      color: 'blue'
+    },
+    {
+      title: 'Heures Hebdomadaires',
+      value: `${globalStats.weekly_hours} h`,
+      icon: '📊',
+      color: 'green'
+    },
+    {
+      title: 'Heures Mensuelles',
+      value: `${globalStats.monthly_hours} h`,
+      icon: '📆',
+      color: 'purple'
+    },
+    {
+      title: 'Heures Annuelles',
+      value: `${globalStats.yearly_hours} h`,
+      icon: '📈',
+      color: 'orange'
+    }
+  ];
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex">
@@ -217,36 +252,34 @@ export default function AdminDashboard({ user, onLogout }) {
             <MachinesTab machines={machines} onRefresh={fetchData} />
           )}
 
-          {/* Section Statistiques en bas de page */}
-          <div className="mt-8 bg-white rounded-lg shadow-sm border border-slate-200 p-6">
-            <h2 className="text-lg font-bold mb-4 uppercase text-slate-700">📊 Statistiques Globales</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse" data-testid="global-stats-table">
-                <thead>
-                  <tr className="border-b-2 border-slate-300">
-                    <th className="py-3 px-4 font-bold text-slate-700 uppercase text-sm">Heures Totales</th>
-                    <th className="py-3 px-4 font-bold text-slate-700 uppercase text-sm">Heures Ce Mois</th>
-                    <th className="py-3 px-4 font-bold text-slate-700 uppercase text-sm">Agents Actifs</th>
-                    <th className="py-3 px-4 font-bold text-slate-700 uppercase text-sm">Machines</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b border-slate-200">
-                    <td className="py-4 px-4 text-2xl font-bold text-blue-600" data-testid="total-hours">
-                      {getTotalHours()} h
-                    </td>
-                    <td className="py-4 px-4 text-2xl font-bold text-green-600" data-testid="monthly-hours">
-                      {getMonthlyHours()} h
-                    </td>
-                    <td className="py-4 px-4 text-2xl font-bold text-purple-600" data-testid="active-agents">
-                      {getActiveAgents()}
-                    </td>
-                    <td className="py-4 px-4 text-2xl font-bold text-orange-600" data-testid="machine-count">
-                      {getMachineCount()}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+          {/* Section Statistiques Globales - Cartes */}
+          <div className="mt-8">
+            <h2 className="text-xl font-bold mb-6 uppercase text-slate-800 flex items-center gap-2">
+              <span>📊</span> Statistiques Globales
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {statsCards.map((card, index) => (
+                <div
+                  key={index}
+                  className={`bg-white rounded-xl shadow-lg border-l-4 border-${card.color}-500 p-6 hover:shadow-xl transition-shadow duration-300`}
+                  data-testid={`stats-card-${card.title.toLowerCase().replace(/\s+/g, '-')}`}
+                >
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-4xl">{card.icon}</span>
+                    <div className={`w-12 h-12 rounded-full bg-${card.color}-100 flex items-center justify-center`}>
+                      <span className={`text-${card.color}-600 text-2xl font-bold`}>
+                        {card.value.split(' ')[0].split('.')[0]}
+                      </span>
+                    </div>
+                  </div>
+                  <h3 className="text-sm font-semibold text-slate-600 uppercase tracking-wide mb-2">
+                    {card.title}
+                  </h3>
+                  <p className={`text-3xl font-bold text-${card.color}-600`} data-testid={`${card.title.toLowerCase().replace(/\s+/g, '-')}-value`}>
+                    {card.value}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         </div>

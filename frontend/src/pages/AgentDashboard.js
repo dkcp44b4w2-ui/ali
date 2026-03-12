@@ -19,6 +19,12 @@ export default function AgentDashboard({ user, onLogout }) {
     monthly_hours: 0,
     yearly_hours: 0
   });
+  const [personalStats, setPersonalStats] = useState({
+    daily_hours: 0,
+    weekly_hours: 0,
+    monthly_hours: 0,
+    yearly_hours: 0
+  });
   const [todayPunches, setTodayPunches] = useState([]);
   const [currentMachine, setCurrentMachine] = useState('');
   const [showMachineDialog, setShowMachineDialog] = useState(false);
@@ -51,6 +57,9 @@ export default function AgentDashboard({ user, onLogout }) {
       setStats(statsRes.data);
       setGlobalStats(globalStatsRes.data);
       
+      // Calculate personal stats
+      calculatePersonalStats(timesheetsRes.data);
+      
       // Load today's sheet
       const todaySheet = timesheetsRes.data.find(t => t.date === today);
       if (todaySheet) {
@@ -71,6 +80,46 @@ export default function AgentDashboard({ user, onLogout }) {
     } catch (error) {
       toast.error('Erreur lors du chargement des données');
     }
+  };
+
+  const calculatePersonalStats = (timesheetsData) => {
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    
+    // Calculer le début de la semaine (lundi)
+    const todayWeekday = now.getDay();
+    const mondayOffset = todayWeekday === 0 ? 6 : todayWeekday - 1;
+    const weekStart = new Date(now);
+    weekStart.setDate(now.getDate() - mondayOffset);
+    const weekStartStr = weekStart.toISOString().split('T')[0];
+    
+    // Mois et année actuels
+    const monthStr = now.toISOString().slice(0, 7);
+    const yearStr = now.getFullYear().toString();
+    
+    // Calculer les heures
+    const dailyHours = timesheetsData
+      .filter(t => t.date === todayStr && t.status === 'present')
+      .reduce((sum, t) => sum + t.hours_worked, 0);
+    
+    const weeklyHours = timesheetsData
+      .filter(t => t.date >= weekStartStr && t.date <= todayStr && t.status === 'present')
+      .reduce((sum, t) => sum + t.hours_worked, 0);
+    
+    const monthlyHours = timesheetsData
+      .filter(t => t.date.startsWith(monthStr) && t.status === 'present')
+      .reduce((sum, t) => sum + t.hours_worked, 0);
+    
+    const yearlyHours = timesheetsData
+      .filter(t => t.date.startsWith(yearStr) && t.status === 'present')
+      .reduce((sum, t) => sum + t.hours_worked, 0);
+    
+    setPersonalStats({
+      daily_hours: Math.round(dailyHours * 100) / 100,
+      weekly_hours: Math.round(weeklyHours * 100) / 100,
+      monthly_hours: Math.round(monthlyHours * 100) / 100,
+      yearly_hours: Math.round(yearlyHours * 100) / 100
+    });
   };
 
   const handleEntryPunch = async () => {
@@ -893,7 +942,7 @@ export default function AgentDashboard({ user, onLogout }) {
       <div className="container mx-auto px-4 pb-8">
         <div className="bg-white rounded-xl shadow-xl border-2 border-purple-200 p-6">
           <h2 className="text-2xl font-bold mb-6 text-purple-900 flex items-center gap-2">
-            <span>📊</span> Mes Statistiques
+            <span>📊</span> Total Heures - Statistiques Personnelles
           </h2>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -901,40 +950,40 @@ export default function AgentDashboard({ user, onLogout }) {
               <div className="flex items-center justify-between mb-3">
                 <span className="text-3xl">📅</span>
                 <div className="text-right">
-                  <p className="text-4xl font-bold">{globalStats.daily_hours}h</p>
+                  <p className="text-4xl font-bold">{personalStats.daily_hours}h</p>
                 </div>
               </div>
-              <p className="text-sm font-semibold uppercase tracking-wide opacity-90">Heures Aujourd'hui</p>
+              <p className="text-sm font-semibold uppercase tracking-wide opacity-90">Total Heures Journalières</p>
             </div>
 
             <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white shadow-lg">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-3xl">📊</span>
                 <div className="text-right">
-                  <p className="text-4xl font-bold">{globalStats.weekly_hours}h</p>
+                  <p className="text-4xl font-bold">{personalStats.weekly_hours}h</p>
                 </div>
               </div>
-              <p className="text-sm font-semibold uppercase tracking-wide opacity-90">Heures Cette Semaine</p>
+              <p className="text-sm font-semibold uppercase tracking-wide opacity-90">Total Heures Hebdomadaires</p>
             </div>
 
             <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white shadow-lg">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-3xl">📆</span>
                 <div className="text-right">
-                  <p className="text-4xl font-bold">{globalStats.monthly_hours}h</p>
+                  <p className="text-4xl font-bold">{personalStats.monthly_hours}h</p>
                 </div>
               </div>
-              <p className="text-sm font-semibold uppercase tracking-wide opacity-90">Heures Ce Mois</p>
+              <p className="text-sm font-semibold uppercase tracking-wide opacity-90">Total Heures Mensuelles</p>
             </div>
 
             <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl p-6 text-white shadow-lg">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-3xl">📈</span>
                 <div className="text-right">
-                  <p className="text-4xl font-bold">{globalStats.yearly_hours}h</p>
+                  <p className="text-4xl font-bold">{personalStats.yearly_hours}h</p>
                 </div>
               </div>
-              <p className="text-sm font-semibold uppercase tracking-wide opacity-90">Heures Cette Année</p>
+              <p className="text-sm font-semibold uppercase tracking-wide opacity-90">Total Heures Annuelles</p>
             </div>
           </div>
         </div>

@@ -562,14 +562,6 @@ export default function AgentDashboard({ user, onLogout }) {
                     ))}
                   </SelectContent>
                 </Select>
-                {!currentMachine && (
-                  <div className="mt-3 p-3 bg-red-50 border-2 border-red-300 rounded-lg">
-                    <p className="text-sm text-red-800 font-bold flex items-center gap-2">
-                      <span className="text-xl">⚠️</span>
-                      Sélection de machine OBLIGATOIRE pour pointer
-                    </p>
-                  </div>
-                )}
               </div>
 
               {/* Boutons Entrée et Sortie pour la date sélectionnée */}
@@ -735,14 +727,6 @@ export default function AgentDashboard({ user, onLogout }) {
                         </Button>
                       )}
                     </div>
-                    {!currentMachine && (
-                      <div className="mt-3 p-3 bg-red-50 border-2 border-red-400 rounded-lg animate-pulse">
-                        <p className="text-sm text-red-800 font-bold flex items-center gap-2">
-                          <span className="text-xl">⚠️</span>
-                          OBLIGATOIRE : Sélectionnez une machine avant de pointer
-                        </p>
-                      </div>
-                    )}
                   </div>
 
                   {/* Boutons Entrée et Sortie */}

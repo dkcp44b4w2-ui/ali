@@ -27,8 +27,8 @@ export default function SalaryTab({ users }) {
 
   const getSalaryTypeLabel = (type) => {
     const labels = {
-      'smic_plus': 'SMIC + Majorations',
-      'smic_conditional': 'SMIC Conditionnel',
+      'fixed_plus': 'Salaire Fixe + Primes',
+      'smic_net_deduction': 'SMIC avec Déductions',
       'hourly': 'Taux Horaire',
       'smic_simple': 'SMIC Simple'
     };
@@ -94,15 +94,20 @@ export default function SalaryTab({ users }) {
                       const labels = {
                         'base_salary': 'Salaire de base',
                         'base_smic': 'SMIC de base',
+                        'total_hours': 'Heures totales',
                         'overtime_hours': 'Heures supplémentaires',
                         'overtime_pay': 'Prime heures sup',
                         'saturday_hours': 'Heures samedi',
                         'saturday_bonus': 'Prime samedi',
                         'meal_allowance': 'Panier repas',
                         'transport_allowance': 'Indemnités transport',
+                        'social_charges_rate': 'Taux charges sociales',
+                        'social_charges': 'Charges sociales',
+                        'after_charges': 'Après charges',
+                        'net_deduction': 'Déduction net',
+                        'base_net': 'Base nette',
                         'monthly_deduction': 'Déduction mensuelle',
                         'adjusted_base': 'Base ajustée',
-                        'total_hours': 'Heures totales',
                         'hourly_rate': 'Taux horaire',
                         'gross_from_hours': 'Brut des heures',
                         'days_worked': 'Jours travaillés',

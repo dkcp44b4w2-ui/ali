@@ -135,6 +135,165 @@ def is_saturday(date_str: str) -> bool:
     except:
         return False
 
+def calculate_salary(user: dict, timesheets: list) -> dict:
+    """Calculate salary for a user based on their configuration and timesheets"""
+    salary_config = user.get("salary_config", {})
+    salary_type = user.get("salary_type", "smic_simple")
+    
+    # Group timesheets by week and month
+    from collections import defaultdict
+    from datetime import datetime, timedelta
+    
+    weekly_hours = defaultdict(float)
+    monthly_hours = defaultdict(float)
+    total_hours = 0
+    saturday_hours = 0
+    days_worked = 0
+    
+    for ts in timesheets:
+        if ts["status"] != "present":
+            continue
+            
+        days_worked += 1
+        hours = ts["hours_worked"]
+        total_hours += hours
+        
+        # Get date info
+        date = datetime.strptime(ts["date"], "%Y-%m-%d")
+        year_week = date.strftime("%Y-W%U")  # Year-Week format
+        year_month = date.strftime("%Y-%m")
+        
+        weekly_hours[year_week] += hours
+        monthly_hours[year_month] += hours
+        
+        if ts.get("is_saturday", False):
+            saturday_hours += hours
+    
+    # Calculate based on salary type
+    smic_hourly = salary_config.get("smic_hourly", 12.02)
+    smic_monthly_hours = salary_config.get("smic_monthly_hours", 151.67)
+    
+    gross_salary = 0
+    breakdown = {}
+    
+    if salary_type == "smic_plus":  # Omar
+        # Base SMIC
+        base_salary = smic_hourly * smic_monthly_hours
+        
+        # Calculate overtime (>35h per week)
+        overtime_hours = 0
+        overtime_threshold = salary_config.get("overtime_threshold", 35)
+        
+        for week, week_hours in weekly_hours.items():
+            if week_hours > overtime_threshold:
+                overtime_hours += (week_hours - overtime_threshold)
+        
+        overtime_rate = salary_config.get("overtime_rate", 1.25)
+        overtime_pay = overtime_hours * smic_hourly * overtime_rate
+        
+        # Saturday bonus (always 50%)
+        saturday_rate = salary_config.get("saturday_rate", 1.5)
+        saturday_bonus = saturday_hours * smic_hourly * (saturday_rate - 1)  # Bonus only
+        
+        # Allowances
+        meal_allowance = salary_config.get("meal_allowance", 7) * days_worked
+        transport_allowance = salary_config.get("daily_transport", 15) * days_worked
+        
+        gross_salary = base_salary + overtime_pay + saturday_bonus + meal_allowance + transport_allowance
+        
+        # Net deduction
+        net_deduction_rate = salary_config.get("net_deduction_rate", 0.21)
+        net_salary = gross_salary * (1 - net_deduction_rate)
+        
+        breakdown = {
+            "base_salary": round(base_salary, 2),
+            "overtime_hours": round(overtime_hours, 2),
+            "overtime_pay": round(overtime_pay, 2),
+            "saturday_hours": round(saturday_hours, 2),
+            "saturday_bonus": round(saturday_bonus, 2),
+            "meal_allowance": round(meal_allowance, 2),
+            "transport_allowance": round(transport_allowance, 2),
+            "gross_salary": round(gross_salary, 2),
+            "deduction_rate": f"{int(net_deduction_rate * 100)}%",
+            "deduction_amount": round(gross_salary * net_deduction_rate, 2),
+            "net_salary": round(net_salary, 2)
+        }
+        
+    elif salary_type == "smic_conditional":  # Amine
+        # Base SMIC with monthly deduction
+        base_salary = smic_hourly * smic_monthly_hours
+        monthly_deduction = salary_config.get("monthly_deduction", 270)
+        
+        # Get total hours for current month
+        current_month = datetime.now().strftime("%Y-%m")
+        current_month_hours = monthly_hours.get(current_month, 0)
+        
+        # Calculate overtime if > 151.67h
+        overtime_threshold = salary_config.get("overtime_threshold", 151.67)
+        overtime_hours = max(0, current_month_hours - overtime_threshold)
+        overtime_rate = salary_config.get("overtime_rate", 10)
+        overtime_pay = overtime_hours * overtime_rate
+        
+        # Net deduction on SMIC portion
+        net_deduction_rate = salary_config.get("net_deduction_rate", 0.21)
+        smic_net = (base_salary - monthly_deduction) * (1 - net_deduction_rate)
+        
+        gross_salary = base_salary - monthly_deduction + overtime_pay
+        net_salary = smic_net + overtime_pay  # Overtime not subject to deduction
+        
+        breakdown = {
+            "base_smic": round(base_salary, 2),
+            "monthly_deduction": round(monthly_deduction, 2),
+            "adjusted_base": round(base_salary - monthly_deduction, 2),
+            "overtime_hours": round(overtime_hours, 2),
+            "overtime_pay": round(overtime_pay, 2),
+            "gross_salary": round(gross_salary, 2),
+            "deduction_rate": f"{int(net_deduction_rate * 100)}%",
+            "deduction_amount": round((base_salary - monthly_deduction) * net_deduction_rate, 2),
+            "net_salary": round(net_salary, 2)
+        }
+        
+    elif salary_type == "hourly":  # Abdelillah
+        hourly_rate = salary_config.get("hourly_rate", 9)
+        daily_deduction = salary_config.get("daily_deduction", 15)
+        
+        gross_from_hours = total_hours * hourly_rate
+        total_deduction = daily_deduction * days_worked
+        
+        gross_salary = gross_from_hours - total_deduction
+        net_salary = gross_salary  # No percentage deduction for hourly
+        
+        breakdown = {
+            "total_hours": round(total_hours, 2),
+            "hourly_rate": hourly_rate,
+            "gross_from_hours": round(gross_from_hours, 2),
+            "days_worked": days_worked,
+            "daily_deduction": daily_deduction,
+            "total_deduction": round(total_deduction, 2),
+            "gross_salary": round(gross_salary, 2),
+            "net_salary": round(net_salary, 2)
+        }
+        
+    else:  # smic_simple (Ali or default)
+        base_salary = smic_hourly * smic_monthly_hours
+        gross_salary = base_salary
+        net_salary = base_salary
+        
+        breakdown = {
+            "base_salary": round(base_salary, 2),
+            "gross_salary": round(gross_salary, 2),
+            "net_salary": round(net_salary, 2)
+        }
+    
+    return {
+        "user_id": user["id"],
+        "user_name": user["name"],
+        "salary_type": salary_type,
+        "total_hours": round(total_hours, 2),
+        "days_worked": days_worked,
+        "breakdown": breakdown
+    }
+
 async def send_contact_email(name: str, email: str, subject: str, message: str, phone: Optional[str]):
     try:
         smtp_server = os.getenv("SMTP_SERVER")
@@ -383,6 +542,33 @@ async def get_global_stats():
         "yearly_hours": round(yearly_hours, 2)
     }
 
+@api_router.get("/salaries/calculate")
+async def calculate_salaries(user_id: Optional[str] = None, month: Optional[str] = None):
+    """Calculate salaries for all users or a specific user"""
+    query = {}
+    if user_id:
+        query["id"] = user_id
+        
+    users = await db.users.find(query, {"_id": 0}).to_list(1000)
+    
+    results = []
+    for user in users:
+        if user["role"] != "agent":
+            continue
+            
+        # Get timesheets for this user
+        ts_query = {"user_id": user["id"]}
+        if month:
+            ts_query["date"] = {"$regex": f"^{month}"}
+            
+        timesheets = await db.timesheets.find(ts_query, {"_id": 0}).to_list(10000)
+        
+        salary_info = calculate_salary(user, timesheets)
+        results.append(salary_info)
+    
+    return results
+
+
 @api_router.post("/timesheets/punch")
 async def punch_timesheet(input: TimesheetCreate):
     # Vérifier si un pointage existe déjà pour aujourd'hui
@@ -461,7 +647,8 @@ async def startup():
                     "overtime_rate": 1.25,
                     "saturday_rate": 1.5,
                     "meal_allowance": 7,
-                    "daily_transport": 15
+                    "daily_transport": 15,
+                    "net_deduction_rate": 0.21
                 }
             },
             {
@@ -478,7 +665,8 @@ async def startup():
                     "smic_monthly_hours": 151.67,
                     "monthly_deduction": 270,
                     "overtime_threshold": 151.67,
-                    "overtime_rate": 10
+                    "overtime_rate": 10,
+                    "net_deduction_rate": 0.21
                 }
             },
             {

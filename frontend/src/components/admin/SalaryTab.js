@@ -1,40 +1,44 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { calculateSalary, SMIC_HOURLY } from '@/utils/helpers';
+import { salariesAPI } from '@/utils/api';
+import { toast } from 'sonner';
 
-export default function SalaryTab({ timesheets, users }) {
+export default function SalaryTab({ users }) {
   const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [salaries, setSalaries] = useState([]);
+  const [loading, setLoading] = useState(false);
 
-  const salaryData = useMemo(() => {
-    const agents = users.filter(u => u.role === 'agent');
-    
-    return agents.map(agent => {
-      const agentTimesheets = timesheets.filter(t => 
-        t.user_id === agent.id && t.date.startsWith(selectedMonth)
-      );
+  useEffect(() => {
+    fetchSalaries();
+  }, [selectedMonth]);
 
-      const totalHours = agentTimesheets.reduce((sum, t) => sum + t.hours_worked, 0);
-      const saturdayHours = agentTimesheets
-        .filter(t => t.is_saturday)
-        .reduce((sum, t) => sum + t.hours_worked, 0);
-      const daysWorked = agentTimesheets.filter(t => t.status === 'present').length;
+  const fetchSalaries = async () => {
+    setLoading(true);
+    try {
+      const response = await salariesAPI.calculate({ month: selectedMonth });
+      setSalaries(response.data);
+    } catch (error) {
+      toast.error('Erreur lors du calcul des salaires');
+      setSalaries([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-      const salary = calculateSalary(agent, totalHours, saturdayHours, daysWorked);
-
-      return {
-        agent,
-        totalHours: totalHours.toFixed(2),
-        saturdayHours: saturdayHours.toFixed(2),
-        daysWorked,
-        salary: salary.toFixed(2)
-      };
-    });
-  }, [timesheets, users, selectedMonth]);
+  const getSalaryTypeLabel = (type) => {
+    const labels = {
+      'smic_plus': 'SMIC + Majorations',
+      'smic_conditional': 'SMIC Conditionnel',
+      'hourly': 'Taux Horaire',
+      'smic_simple': 'SMIC Simple'
+    };
+    return labels[type] || type;
+  };
 
   return (
     <div className="bg-white border border-slate-200 p-8">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-heading font-bold uppercase">Estimation Salaires</h2>
+        <h2 className="text-2xl font-heading font-bold uppercase">💰 Calcul des Salaires</h2>
         
         <Select value={selectedMonth} onValueChange={setSelectedMonth}>
           <SelectTrigger className="w-48" data-testid="salary-month-select">
@@ -42,8 +46,8 @@ export default function SalaryTab({ timesheets, users }) {
           </SelectTrigger>
           <SelectContent>
             {Array.from({ length: 12 }, (_, i) => {
-              const date = new Date(2024, i);
-              const value = `2024-${String(i + 1).padStart(2, '0')}`;
+              const date = new Date(2026, i);
+              const value = `2026-${String(i + 1).padStart(2, '0')}`;
               const label = date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
               return <SelectItem key={value} value={value}>{label}</SelectItem>;
             })}
@@ -51,81 +55,118 @@ export default function SalaryTab({ timesheets, users }) {
         </Select>
       </div>
 
-      <div className="mb-8 p-4 bg-slate-100 border border-slate-200">
-        <p className="text-sm uppercase font-bold mb-2">Informations</p>
-        <div className="grid md:grid-cols-3 gap-4 text-sm">
-          <div>
-            <strong>SMIC Horaire:</strong> {SMIC_HOURLY}€
-          </div>
-          <div>
-            <strong>Heures Sup:</strong> +25%
-          </div>
-          <div>
-            <strong>Samedi:</strong> +50%
-          </div>
+      {loading ? (
+        <div className="text-center py-8">
+          <p className="text-slate-600">Calcul en cours...</p>
         </div>
-      </div>
-
-      <div className="space-y-6">
-        {salaryData.map(({ agent, totalHours, saturdayHours, daysWorked, salary }) => (
-          <div key={agent.id} className="border border-slate-200 p-6" data-testid={`salary-card-${agent.id}`}>
-            <div className="flex justify-between items-start mb-4">
-              <div>
-                <h3 className="text-xl font-heading font-bold">{agent.name}</h3>
-                <p className="text-sm text-slate-600 capitalize">{agent.salary_type?.replace('_', ' ')}</p>
+      ) : salaries.length === 0 ? (
+        <div className="text-center py-8">
+          <p className="text-slate-600">Aucun pointage pour ce mois</p>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {salaries.map((salary) => (
+            <div key={salary.user_id} className="border-2 border-slate-200 rounded-lg overflow-hidden">
+              {/* Header */}
+              <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-4">
+                <div className="flex justify-between items-center text-white">
+                  <div>
+                    <h3 className="text-xl font-bold">{salary.user_name}</h3>
+                    <p className="text-sm opacity-90">{getSalaryTypeLabel(salary.salary_type)}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm opacity-90">Heures travaillées</p>
+                    <p className="text-3xl font-bold">{salary.total_hours}h</p>
+                  </div>
+                </div>
               </div>
-              <div className="text-right">
-                <p className="text-sm uppercase tracking-wider text-slate-600 mb-1">Estimation</p>
-                <p className="text-3xl font-heading font-bold text-primary" data-testid={`salary-amount-${agent.id}`}>
-                  {salary}€
-                </p>
+
+              {/* Breakdown */}
+              <div className="p-6 bg-slate-50">
+                <div className="grid md:grid-cols-2 gap-4">
+                  {/* Left Column - Details */}
+                  <div className="space-y-3">
+                    <h4 className="font-bold text-slate-700 mb-3 uppercase text-sm">Détails</h4>
+                    
+                    {Object.entries(salary.breakdown).map(([key, value]) => {
+                      if (key === 'gross_salary' || key === 'net_salary') return null;
+                      
+                      const labels = {
+                        'base_salary': 'Salaire de base',
+                        'base_smic': 'SMIC de base',
+                        'overtime_hours': 'Heures supplémentaires',
+                        'overtime_pay': 'Prime heures sup',
+                        'saturday_hours': 'Heures samedi',
+                        'saturday_bonus': 'Prime samedi',
+                        'meal_allowance': 'Panier repas',
+                        'transport_allowance': 'Indemnités transport',
+                        'monthly_deduction': 'Déduction mensuelle',
+                        'adjusted_base': 'Base ajustée',
+                        'total_hours': 'Heures totales',
+                        'hourly_rate': 'Taux horaire',
+                        'gross_from_hours': 'Brut des heures',
+                        'days_worked': 'Jours travaillés',
+                        'daily_deduction': 'Déduction journalière',
+                        'total_deduction': 'Déduction totale',
+                        'deduction_rate': 'Taux de charges',
+                        'deduction_amount': 'Montant des charges'
+                      };
+                      
+                      const label = labels[key] || key;
+                      const isNegative = key.includes('deduction');
+                      const isRate = key.includes('rate');
+                      
+                      return (
+                        <div key={key} className="flex justify-between items-center py-2 border-b border-slate-200">
+                          <span className="text-slate-600">{label}</span>
+                          <span className={`font-semibold ${isNegative ? 'text-red-600' : 'text-slate-800'}`}>
+                            {isRate ? value : typeof value === 'number' ? `${value}€` : value}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Right Column - Summary */}
+                  <div className="space-y-4">
+                    <h4 className="font-bold text-slate-700 mb-3 uppercase text-sm">Résumé</h4>
+                    
+                    <div className="bg-white border-2 border-blue-200 rounded-lg p-4">
+                      <p className="text-sm text-slate-600 mb-1">Salaire Brut</p>
+                      <p className="text-3xl font-bold text-blue-600">
+                        {salary.breakdown.gross_salary}€
+                      </p>
+                    </div>
+
+                    {salary.breakdown.deduction_rate && (
+                      <div className="bg-red-50 border-2 border-red-200 rounded-lg p-4">
+                        <p className="text-sm text-red-600 mb-1">
+                          Charges Sociales ({salary.breakdown.deduction_rate})
+                        </p>
+                        <p className="text-xl font-bold text-red-600">
+                          -{salary.breakdown.deduction_amount}€
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="bg-gradient-to-r from-green-500 to-green-600 rounded-lg p-4 text-white">
+                      <p className="text-sm opacity-90 mb-1">💰 Salaire Net</p>
+                      <p className="text-4xl font-bold">
+                        {salary.breakdown.net_salary}€
+                      </p>
+                    </div>
+
+                    <div className="bg-slate-100 rounded-lg p-3 text-center">
+                      <p className="text-xs text-slate-600">Jours travaillés</p>
+                      <p className="text-2xl font-bold text-slate-800">{salary.days_worked}</p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-
-            <div className="grid md:grid-cols-3 gap-4 pt-4 border-t border-slate-200">
-              <div>
-                <p className="text-sm text-slate-600">Heures Totales</p>
-                <p className="text-lg font-bold">{totalHours}h</p>
-              </div>
-              <div>
-                <p className="text-sm text-slate-600">Heures Samedi</p>
-                <p className="text-lg font-bold">{saturdayHours}h</p>
-              </div>
-              <div>
-                <p className="text-sm text-slate-600">Jours Travaillés</p>
-                <p className="text-lg font-bold">{daysWorked}</p>
-              </div>
-            </div>
-
-            {agent.salary_config && (
-              <div className="mt-4 p-3 bg-slate-50 text-sm">
-                <strong className="font-bold">Règle de calcul:</strong>
-                <ul className="mt-2 space-y-1 text-slate-600">
-                  {agent.salary_type === 'smic' && (
-                    <>
-                      <li>• Base: SMIC horaire ({SMIC_HOURLY}€/h)</li>
-                      <li>• Heures sup (>35h/semaine): +25%</li>
-                      <li>• Samedi: +50%</li>
-                    </>
-                  )}
-                  {agent.salary_type === 'smic_minus' && (
-                    <>
-                      <li>• Base: SMIC horaire ({SMIC_HOURLY}€/h)</li>
-                      <li>• Déduction fixe: -{agent.salary_config.deduction}€</li>
-                    </>
-                  )}
-                  {agent.salary_type === 'hourly' && (
-                    <>
-                      <li>• Taux horaire: {agent.salary_config.hourly_rate}€/h</li>
-                      <li>• Déduction journalière: -{agent.salary_config.daily_deduction}€ par jour travaillé</li>
-                    </>
-                  )}
-                </ul>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -40,6 +40,10 @@ export const reportsAPI = {
   getGlobalStats: () => api.get('/reports/global-stats'),
 };
 
+export const salariesAPI = {
+  calculate: (params) => api.get('/salaries/calculate', { params }),
+};
+
 export const contactAPI = {
   submit: (data) => api.post('/contact', data),
 };

@@ -11,6 +11,7 @@ import InvoicingTab from '@/components/admin/InvoicingTab';
 import SalaryTab from '@/components/admin/SalaryTab';
 import UsersTab from '@/components/admin/UsersTab';
 import MachinesTab from '@/components/admin/MachinesTab';
+import Clock from '@/components/Clock';
 
 export default function AdminDashboard({ user, onLogout }) {
   const navigate = useNavigate();
@@ -206,12 +207,16 @@ export default function AdminDashboard({ user, onLogout }) {
             </button>
             <h1 className="text-xl font-heading font-bold uppercase">
               {activeTab === 'timesheets' && 'Pointages'}
+              {activeTab === 'timesheets-weekly' && 'Feuilles de Temps'}
               {activeTab === 'calendar' && 'Calendrier'}
               {activeTab === 'invoicing' && 'Facturation'}
               {activeTab === 'salary' && 'Salaires'}
               {activeTab === 'users' && 'Gestion des Agents'}
               {activeTab === 'machines' && 'Gestion des Machines'}
             </h1>
+            
+            {/* Horloge */}
+            <Clock />
           </div>
         </header>
 

@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { toast } from 'sonner';
 import { timesheetsAPI, machinesAPI, reportsAPI } from '@/utils/api';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import Clock from '@/components/Clock';
 
 export default function AgentDashboard({ user, onLogout }) {
   const navigate = useNavigate();
@@ -490,6 +491,12 @@ export default function AgentDashboard({ user, onLogout }) {
                 <p className="text-xl font-bold text-blue-900" data-testid="user-name">{user.name}</p>
               </div>
             </div>
+            
+            {/* Horloge */}
+            <div className="flex items-center gap-4">
+              <Clock />
+            </div>
+            
             <div className="flex gap-4">
               <Button
                 onClick={() => navigate('/')}

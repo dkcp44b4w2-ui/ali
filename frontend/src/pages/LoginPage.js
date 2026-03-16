@@ -88,18 +88,6 @@ export default function LoginPage({ onLogin }) {
                 )}
               </Button>
             </form>
-
-            <div className="mt-6 pt-6 border-t border-border/50">
-              <div className="bg-blue-50/50 rounded-lg p-4">
-                <p className="text-xs font-medium text-blue-900 mb-2">Codes de test disponibles :</p>
-                <div className="space-y-1 text-xs text-blue-700">
-                  <p>• <span className="font-mono bg-white px-2 py-0.5 rounded">ADMIN2024</span> - Administrateur</p>
-                  <p>• <span className="font-mono bg-white px-2 py-0.5 rounded">OMAR2024</span> - Agent</p>
-                  <p>• <span className="font-mono bg-white px-2 py-0.5 rounded">AMINE2024</span> - Agent</p>
-                  <p>• <span className="font-mono bg-white px-2 py-0.5 rounded">MALLOUK2024</span> - Agent</p>
-                </div>
-              </div>
-            </div>
           </CardContent>
         </Card>
 
